@@ -26,7 +26,7 @@ test('ports: 7350-7399 only, never a reserved or another agent\'s one', () => {
 });
 
 test('reserved hosts and the host scan', () => {
-  assert.ok(isReservedHost('a.b.invalid')); assert.ok(isReservedHost('mcp.fabrikam.example')); assert.ok(!isReservedHost('example.com'), 'the rulebook allows only .example and .invalid'); assert.ok(!isReservedHost('example.org')); assert.ok(!isReservedHost('sub.example.com'));
+  assert.ok(isReservedHost('a.b.invalid')); assert.ok(isReservedHost('mcp.airguard.example')); assert.ok(!isReservedHost('example.com'), 'the rulebook allows only .example and .invalid'); assert.ok(!isReservedHost('example.org')); assert.ok(!isReservedHost('sub.example.com'));
   assert.deepEqual(scanHosts('https://as.example.invalid/x and mail a@agent.example and http://localhost:7350/'), []);
   assert.deepEqual(scanHosts('https://example.com/mcp'), ['example.com']);
   assert.deepEqual(scanHosts('see https://real.com/x and 10.1.2.3'), ['10.1.2.3', 'real.com']);

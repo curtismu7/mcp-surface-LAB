@@ -62,7 +62,7 @@ test('the five modes: what the backend receives and whether it can tell who acte
   ok(run(e, 'vaultSet', { actor: U, user: U, appId: A1, present: true })); ok(run(e, 'vaultSet', { actor: U2, user: U2, appId: A1, present: true }));
   const v1 = read(U); const v2 = read(U2);
   assert.notEqual(v1.operator.credential.headers[0].credential.fingerprint, v2.operator.credential.headers[0].credential.fingerprint, 'a different credential per user');
-  assert.match(v1.rpc.result.content[0].text, /"identifiedCaller":"maya.chen"/); assert.match(v2.rpc.result.content[0].text, /"found":false/, 'the backend scopes to the person it can see');
+  assert.match(v1.rpc.result.content[0].text, /"identifiedCaller":"emma.hartley"/); assert.match(v2.rpc.result.content[0].text, /"found":false/, 'the backend scopes to the person it can see');
   // none
   ok(run(e, 'setAuth', { actor: A, appId: A1, authMode: 'none' }));
   assert.deepEqual(read(U).operator.credential.headers, []); assert.equal(read(U).operator.backendIdentity.kind, 'anonymous');

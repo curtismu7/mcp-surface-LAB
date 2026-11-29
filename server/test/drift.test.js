@@ -31,9 +31,9 @@ test('every scripted step gives the result the story says, in every vertical, an
 });
 
 test('the Mock table records the steps that were run, and every action the engine has is exercised by at least one scenario', () => {
-  const t = MOCK_TABLE.verticals.finance.scenarios.find((s) => s.id === 'aggregate-cap');
+  const t = MOCK_TABLE.verticals.airlines.scenarios.find((s) => s.id === 'aggregate-cap');
   assert.deepEqual(t.steps.map((s) => (s.ok ? 'ok' : s.code)), EXPECTED['aggregate-cap']);
-  assert.equal(MOCK_TABLE.verticals.finance.scenarios.length, 8);
+  assert.equal(MOCK_TABLE.verticals.airlines.scenarios.length, 8);
   const used = new Set(scenarioList(DEFAULT_CAST).flatMap((s) => s.steps.map((x) => x.op)));
   const unused = OP_NAMES.filter((o) => !used.has(o));
   assert.deepEqual(unused.sort(), ['aggRemoveMember', 'aggSetPolicy', 'cimdSet', 'setAppUp', 'upstreamRevoke'], 'only the config edits that have their own engine tests');
@@ -46,21 +46,21 @@ test('docs/talk-track.md is exactly what the talk-track data generates (run `npm
 test('MOCK/LIVE PARITY: replaying every scenario through the HTTP API gives exactly the state the Mock table holds', async () => {
   await withServer(async (url) => {
     let n = 0;
-    for (const sc of scenarioList(VERTICALS.finance)) {
+    for (const sc of scenarioList(VERTICALS.airlines)) {
       const ws = `parity-${n++}`; const prev = [];
       for (const [i, st] of sc.steps.entries()) {
         const r = await act(url, st.op, stepParams(st, prev), ws);
         prev.push(r.body.ok ? { ok: true, result: r.body.result } : { ok: false, code: r.body.error });
         assert.equal(r.body.ok === true ? 'ok' : r.body.error, EXPECTED[sc.id][i], `${sc.id}: ${st.say}`);
       }
-      const live = (await json(await get(url, '/api/state?mode=live&vertical=finance', W(ws)))).state;
-      const mock = MOCK_TABLE.verticals.finance.scenarios.find((s) => s.id === sc.id).state;
+      const live = (await json(await get(url, '/api/state?mode=live&vertical=airlines', W(ws)))).state;
+      const mock = MOCK_TABLE.verticals.airlines.scenarios.find((s) => s.id === sc.id).state;
       assert.deepEqual(live, mock, sc.id);
     }
   });
 });
 
 test('a mutated engine is caught by the drift test: a changed refusal makes the generated table differ from the committed one', () => {
-  const t = buildMockTable(); t.verticals.finance.scenarios[0].steps[1].code = 'allowed';
+  const t = buildMockTable(); t.verticals.airlines.scenarios[0].steps[1].code = 'allowed';
   assert.notDeepEqual(t, MOCK_TABLE);
 });

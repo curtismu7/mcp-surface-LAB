@@ -69,7 +69,7 @@ test('sweep 1: 6 probes typed into every string leaf and key of every action (SK
         const forms = [...variants(SKEL[op], row.input)];
         for (const body of i < 2 ? forms : [forms[forms.length - 1]]) {
           const ws = next();
-          const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'finance', params: body }, W(ws));
+          const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'airlines', params: body }, W(ws));
           check(`act/${op}`, await r.text(), r.headers, row);
           if (i < 2 || op === 'propose') await state(ws, row, `act/${op}`);
         }
@@ -84,13 +84,13 @@ test('sweep 2: the 45 text probes typed into the free-text fields (note, reason,
     for (const row of textRows) {
       const v = row.input; let ws = next();
       const calls = [
-        ['propose note', () => post(url, '/api/act/propose', { mode: 'live', vertical: 'finance', params: { ...SKEL.propose, note: v } }, W(ws))],
-        ['decide reason', () => post(url, '/api/act/decide', { mode: 'live', vertical: 'finance', params: { ...SKEL.decide, reason: v } }, W(ws))],
-        ['oauthRegister clientName', () => post(url, '/api/act/oauthRegister', { mode: 'live', vertical: 'finance', params: { ...SKEL.oauthRegister, clientName: v } }, W(ws))],
-        ['mcp tool argument', () => post(url, '/api/act/mcp', { mode: 'live', vertical: 'finance', params: { ...SKEL.mcp, rpc: { method: 'tools/call', params: { name: 'search', arguments: { query: v } } } } }, W(ws))],
-        ['oaPreview description', () => post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'finance', params: { spec: JSON.stringify({ openapi: '3.0.3', info: { title: 'T', version: '1', description: v }, paths: { '/a': { get: { operationId: 'a', summary: v, description: v } } } }) } })],
-        ['unknown params key', () => post(url, '/api/act/advance', { mode: 'live', vertical: 'finance', params: { minutes: 1, [v]: 1 } }, W(ws))],
-        ['unknown top-level key', () => post(url, '/api/act/advance', { mode: 'live', vertical: 'finance', [v]: 1, params: { minutes: 1 } }, W(ws))],
+        ['propose note', () => post(url, '/api/act/propose', { mode: 'live', vertical: 'airlines', params: { ...SKEL.propose, note: v } }, W(ws))],
+        ['decide reason', () => post(url, '/api/act/decide', { mode: 'live', vertical: 'airlines', params: { ...SKEL.decide, reason: v } }, W(ws))],
+        ['oauthRegister clientName', () => post(url, '/api/act/oauthRegister', { mode: 'live', vertical: 'airlines', params: { ...SKEL.oauthRegister, clientName: v } }, W(ws))],
+        ['mcp tool argument', () => post(url, '/api/act/mcp', { mode: 'live', vertical: 'airlines', params: { ...SKEL.mcp, rpc: { method: 'tools/call', params: { name: 'search', arguments: { query: v } } } } }, W(ws))],
+        ['oaPreview description', () => post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'airlines', params: { spec: JSON.stringify({ openapi: '3.0.3', info: { title: 'T', version: '1', description: v }, paths: { '/a': { get: { operationId: 'a', summary: v, description: v } } } }) } })],
+        ['unknown params key', () => post(url, '/api/act/advance', { mode: 'live', vertical: 'airlines', params: { minutes: 1, [v]: 1 } }, W(ws))],
+        ['unknown top-level key', () => post(url, '/api/act/advance', { mode: 'live', vertical: 'airlines', [v]: 1, params: { minutes: 1 } }, W(ws))],
         ['unknown vertical and mode', () => post(url, '/api/act/advance', { mode: v, vertical: v, params: { minutes: 1 } }, W(ws))],
         ['query', async () => get(url, `/api/state?mode=${enc(v)}&vertical=${enc(v)}&scenario=${enc(v)}`, W(ws))],
         ['query story diagram', async () => get(url, `/api/diagram?name=${enc(v)}&vertical=${enc(v)}`)],
@@ -101,7 +101,7 @@ test('sweep 2: the 45 text probes typed into the free-text fields (note, reason,
       await state(ws, row, 'free text');
       if (printable(v) && v.length < 200) { // a header value must be printable ASCII to be sent at all
         for (const headers of [{ 'x-workspace': v }, { traceparent: v }, { 'x-workspace': next(), 'x-probe': v }]) {
-          try { const r = await post(url, '/api/act/advance', { mode: 'live', vertical: 'finance', params: { minutes: 1 } }, headers); check('header', await r.text(), r.headers, row); } catch { /* an invalid header value: the client refused it before sending */ }
+          try { const r = await post(url, '/api/act/advance', { mode: 'live', vertical: 'airlines', params: { minutes: 1 } }, headers); check('header', await r.text(), r.headers, row); } catch { /* an invalid header value: the client refused it before sending */ }
         }
       }
     }
@@ -112,9 +112,9 @@ test('sweep 3: the 15 structured probes typed as the parameters, as a body key a
   await sweep('c', async ({ url, next, check, state }) => {
     for (const row of deepRows) {
       const value = JSON.parse(row.input); const ws = next();
-      for (const [label, body] of [['params', { mode: 'live', vertical: 'finance', params: value }], ['params.note', { mode: 'live', vertical: 'finance', params: { ...SKEL.propose, note: value } }], ['top-level', { mode: 'live', vertical: 'finance', ...(value && typeof value === 'object' ? value : {}), params: { minutes: 1 } }]]) {
+      for (const [label, body] of [['params', { mode: 'live', vertical: 'airlines', params: value }], ['params.note', { mode: 'live', vertical: 'airlines', params: { ...SKEL.propose, note: value } }], ['top-level', { mode: 'live', vertical: 'airlines', ...(value && typeof value === 'object' ? value : {}), params: { minutes: 1 } }]]) {
         const r = await post(url, '/api/act/propose', body, W(ws)); check(`propose ${label}`, await r.text(), r.headers, row);
-        const q = await post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'finance', params: { spec: JSON.stringify(value) } }); check(`oaPreview ${label}`, await q.text(), q.headers, row);
+        const q = await post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'airlines', params: { spec: JSON.stringify(value) } }); check(`oaPreview ${label}`, await q.text(), q.headers, row);
       }
       await state(ws, row, 'structured');
     }

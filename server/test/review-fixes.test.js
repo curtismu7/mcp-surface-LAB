@@ -40,7 +40,7 @@ test('B2: a small spec whose levels each reference the next ten times is refused
 test('B2: the bomb through the HTTP API (Mock and Live) is a 413 and the server still answers afterwards', async () => {
   await withServer(async (url) => {
     for (const mode of ['mock', 'live']) {
-      const r = await post(url, '/api/act/oaPreview', { mode, vertical: 'finance', params: { spec: bomb(9) } }, W(`bomb-${mode}`));
+      const r = await post(url, '/api/act/oaPreview', { mode, vertical: 'airlines', params: { spec: bomb(9) } }, W(`bomb-${mode}`));
       assert.equal(r.status, 413); assert.equal((await r.json()).error, 'schema_too_large');
       assert.ok(expandedNodes() <= 20001, 'the work done for the refusal is bounded');
     }
@@ -253,7 +253,7 @@ test('S8b: setTransport sse makes a member hang (and only a member: direct calls
 test('S8b: the response-level mask (app.js) is a second line of defence: a credential-shaped value in any answer field is masked even if the engine forgot to clean it', async () => {
   const workspaces = createWorkspaces({ max: 10 });
   await withServer(async (url) => {
-    const e = workspaces.engine('default', 'finance', C); const secret = SECRETS.github;
+    const e = workspaces.engine('default', 'airlines', C); const secret = SECRETS.github;
     const real = e.snapshot.bind(e); e.snapshot = () => ({ ...real(), leaked: `oops ${secret}`, nested: { deep: [secret] } });
     const t = await (await get(url, '/api/state?mode=live')).text();
     assert.ok(!t.includes(secret.slice(4, 20))); assert.match(t, /\[masked:prefix-token\]/);

@@ -154,7 +154,7 @@
     {
       "id": "try-aggregate-cap",
       "label": "Scenario 1: The aggregate's policy is the cap, enforced twice",
-      "description": "One endpoint fronts ledger, payments, cases, archive and legacy-core. A tool the member allows but the aggregate denies is hidden and refused at the aggregate; a tool the aggregate allows but the member denies is refused at the member hop. Each fault switch shows one layer alone is enough.",
+      "description": "One endpoint fronts booking, loyalty, flight-ops, flight-archive and legacy-pss. A tool the member allows but the aggregate denies is hidden and refused at the aggregate; a tool the aggregate allows but the member denies is refused at the member hop. Each fault switch shows one layer alone is enough.",
       "group": "try-it",
       "action": {
         "type": "route",
@@ -370,7 +370,7 @@
     {
       "id": "S01",
       "title": "The aggregate's policy is the cap, enforced twice",
-      "say": "One endpoint fronts ledger, payments, cases, archive and legacy-core. A tool the member allows but the aggregate denies is hidden and refused at the aggregate; a tool the aggregate allows but the member denies is refused at the member hop. Each fault switch shows one layer alone is enough."
+      "say": "One endpoint fronts booking, loyalty, flight-ops, flight-archive and legacy-pss. A tool the member allows but the aggregate denies is hidden and refused at the aggregate; a tool the aggregate allows but the member denies is refused at the member hop. Each fault switch shows one layer alone is enough."
     },
     {
       "id": "S02",

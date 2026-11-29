@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_CAST } from '../server/src/cast.js';
+import { DEFAULT_CAST, DEFAULT_VERTICAL } from '../server/src/cast.js';
 import { buildStory } from '../server/src/story.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -12,7 +12,7 @@ const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 
 const UNV = 'Ping release claim, UNVERIFIED on our tenant.';
 
 export function buildPack() {
-  const story = buildStory(DEFAULT_CAST, 'finance');
+  const story = buildStory(DEFAULT_CAST, DEFAULT_VERTICAL);
   const sid = (n) => `S${String(n).padStart(2, '0')}`;
   const terms = {
     'aggregate-cap': ['aggregate', 'aggregate-cap', 'namespaced-tools'], members: ['lazy-members', 'namespaced-tools', 'aggregate'], discovery: ['entitlement-discovery', 'per-tool-policy'],

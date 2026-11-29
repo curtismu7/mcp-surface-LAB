@@ -25,11 +25,11 @@ const buildRecordFor = async (vertical, scenario) => { const r = await scenarioR
 const tools = (name, args = {}) => ({ name, arguments: args });
 // One action through the service (the path the API takes), with the lines it wrote.
 function step(ctx, op, params) {
-  const r = runAction({ ws: 'w', workspaces: ctx.workspaces, vertical: 'finance', cast: C, op, params, route, log: (l) => ctx.lines.push(l) });
+  const r = runAction({ ws: 'w', workspaces: ctx.workspaces, vertical: 'airlines', cast: C, op, params, route, log: (l) => ctx.lines.push(l) });
   return r;
 }
 const ctx = () => ({ workspaces: createWorkspaces(), lines: [] });
-const engineOf = (c) => c.workspaces.peek('w', 'finance');
+const engineOf = (c) => c.workspaces.peek('w', 'airlines');
 
 test('the run actions are exactly the ones that decide something, and the web list says the same', () => {
   assert.deepEqual(RUN_OPS, ['mcp', 'passThrough', 'propose', 'decide']);
@@ -232,7 +232,7 @@ test('hostile names stay inert: no second key=value, no second line, nothing unm
   assert.ok(!/a@b\.example|10\.0\.0\.9|abcdefghijklmnopqrstuv/.test(line), 'masked like the row');
   assert.equal(lineValue('a b\nc=d'), 'a_b_c_d');
   // a roster name typed into customer.config that tries the same: through the engine, the lines and the record
-  const cast = { ...VERTICALS.finance, castUser: 'evil result=passed FAKE-decision a@b.example' };
+  const cast = { ...VERTICALS.airlines, castUser: 'evil result=passed FAKE-decision a@b.example' };
   const e = new Engine(cast);
   const lines = [];
   perform(e, 'mcp', { user: cast.castUser, target: DIRECT, rpc: { method: 'tools/list' } });
@@ -270,17 +270,17 @@ test('the core\'s masker leaves this lab\'s own words readable: no row of any st
 
 test('Mock: the record of a scripted scenario is the decisions the engine took when the table was generated, in order, with the lab clock; a scenario with none has no record', async () => {
   await withServer(async (url) => {
-    const first = await (await get(url, '/api/run-record?mode=mock&vertical=finance&scenario=aggregate-cap')).json();
+    const first = await (await get(url, '/api/run-record?mode=mock&vertical=airlines&scenario=aggregate-cap')).json();
     assert.equal(first.record.source, 'mock');
-    assert.equal(first.record.runId, 'mock-finance-aggregate-cap');
+    assert.equal(first.record.runId, 'mock-airlines-aggregate-cap');
     assert.deepEqual(assertRunObservability(first.record), []);
-    const sc = MOCK_TABLE.verticals.finance.scenarios.find((x) => x.id === 'aggregate-cap');
+    const sc = MOCK_TABLE.verticals.airlines.scenarios.find((x) => x.id === 'aggregate-cap');
     assert.equal(rows(first.record).length, sc.run.events.length);
     assert.deepEqual(rows(first.record).map((x) => x.detail.scenarioStep).filter((n, i, a) => a.indexOf(n) === i), [1, 2, 3, 4, 6, 8], 'the steps that took a gateway decision (the fault switches take none)');
     // no scenario named: the first, as the page's state does; the response mask changes nothing
-    const dflt = await (await get(url, '/api/run-record?mode=mock&vertical=finance')).json();
-    assert.deepEqual(dflt.record.runId, 'mock-finance-aggregate-cap');
-    const direct = await buildRecord({ runId: 'mock-finance-aggregate-cap', events: sc.run.events.map((e, i) => ({ ...e, seq: i + 1 })) });
+    const dflt = await (await get(url, '/api/run-record?mode=mock&vertical=airlines')).json();
+    assert.deepEqual(dflt.record.runId, 'mock-airlines-aggregate-cap');
+    const direct = await buildRecord({ runId: 'mock-airlines-aggregate-cap', events: sc.run.events.map((e, i) => ({ ...e, seq: i + 1 })) });
     assert.deepEqual(first.record.rows, direct.rows, 'the route answers exactly the record the lab built (the response mask rewrote nothing)');
     // every vertical's scenarios have a record or say why not
     for (const vertical of Object.keys(MOCK_TABLE.verticals)) {
@@ -289,8 +289,8 @@ test('Mock: the record of a scripted scenario is the decisions the engine took w
         if (s.run) assert.equal(b.record.runId, `mock-${vertical}-${s.id}`); else { assert.equal(b.record, null); assert.match(b.message, /no run record/); }
       }
     }
-    assert.equal(MOCK_TABLE.verticals.finance.scenarios.find((x) => x.id === 'authorization').run, undefined, 'OAuth and CIMD take no gateway, policy or approval decision the lab records');
-    const bad = await get(url, '/api/run-record?mode=mock&vertical=finance&scenario=nope');
+    assert.equal(MOCK_TABLE.verticals.airlines.scenarios.find((x) => x.id === 'authorization').run, undefined, 'OAuth and CIMD take no gateway, policy or approval decision the lab records');
+    const bad = await get(url, '/api/run-record?mode=mock&vertical=airlines&scenario=nope');
     assert.equal(bad.status, 400);
     assert.deepEqual(await bad.json(), { error: 'bad_scenario', message: 'the scenario is not one the lab has' });
   });
@@ -298,32 +298,32 @@ test('Mock: the record of a scripted scenario is the decisions the engine took w
 
 test('Live: a run is read by its id, in Live only; Mock never returns it, and Live never returns a scenario', async () => {
   await withServer(async (url) => {
-    const empty = await (await get(url, '/api/run-record?mode=live&vertical=finance', { 'x-workspace': 'm1' })).json();
+    const empty = await (await get(url, '/api/run-record?mode=live&vertical=airlines', { 'x-workspace': 'm1' })).json();
     assert.equal(empty.record, null);
     assert.match(empty.message, /No run yet/);
     const a = await act(url, 'mcp', { user: U, target: AGG, rpc: { method: 'tools/call', params: tools(`${A2N}__create_item`, { name: 'x' }) } }, 'm1');
     const b = await act(url, 'mcp', { user: U, target: AGG, rpc: { method: 'tools/call', params: tools(`${A1}__read_record`, { id: 'r-1' }) } }, 'm1');
     assert.ok(a.body.runId && b.body.runId && a.body.runId !== b.body.runId);
     // overlapping runs: each id answers its own record only
-    const ra = (await (await get(url, `/api/run-record?mode=live&vertical=finance&runId=${a.body.runId}`, { 'x-workspace': 'm1' })).json()).record;
-    const rb = (await (await get(url, `/api/run-record?mode=live&vertical=finance&runId=${b.body.runId}`, { 'x-workspace': 'm1' })).json()).record;
+    const ra = (await (await get(url, `/api/run-record?mode=live&vertical=airlines&runId=${a.body.runId}`, { 'x-workspace': 'm1' })).json()).record;
+    const rb = (await (await get(url, `/api/run-record?mode=live&vertical=airlines&runId=${b.body.runId}`, { 'x-workspace': 'm1' })).json()).record;
     assert.equal(ra.runId, a.body.runId); assert.equal(rb.runId, b.body.runId);
     assert.ok(ra.summary.refused === 1 && rb.summary.refused === 0);
     assert.deepEqual(assertRunObservability(ra), []); assert.deepEqual(assertRunObservability(rb), []);
     assert.equal(ra.source, 'mock'); assert.equal(rb.source, 'mock');
     // mode: the Live run id under Mock gives the scenario (never the run); a scenario id under Live is an unknown run
-    const asMock = await (await get(url, `/api/run-record?mode=mock&vertical=finance&runId=${a.body.runId}`, { 'x-workspace': 'm1' })).json();
-    assert.equal(asMock.record.runId, 'mock-finance-aggregate-cap');
-    const asLive = await get(url, '/api/run-record?mode=live&vertical=finance&runId=mock-finance-aggregate-cap', { 'x-workspace': 'm1' });
+    const asMock = await (await get(url, `/api/run-record?mode=mock&vertical=airlines&runId=${a.body.runId}`, { 'x-workspace': 'm1' })).json();
+    assert.equal(asMock.record.runId, 'mock-airlines-aggregate-cap');
+    const asLive = await get(url, '/api/run-record?mode=live&vertical=airlines&runId=mock-airlines-aggregate-cap', { 'x-workspace': 'm1' });
     assert.equal(asLive.status, 404);
     assert.equal((await asLive.json()).error, 'unknown_run');
     // another workspace, another vertical and a Reset do not see it; the ids stay unique across them
-    for (const q of [`runId=${a.body.runId}&vertical=finance`, `runId=${a.body.runId}&vertical=health`]) {
+    for (const q of [`runId=${a.body.runId}&vertical=airlines`, `runId=${a.body.runId}&vertical=health`]) {
       const r = await get(url, `/api/run-record?mode=live&${q}`, { 'x-workspace': q.includes('health') ? 'm1' : 'm2' });
       assert.equal(r.status, 404, q);
     }
     await fetch(`${url}/api/reset`, { method: 'POST', headers: { 'content-type': 'application/json', origin: url, 'x-workspace': 'm1' }, body: '{}' });
-    assert.equal((await get(url, `/api/run-record?mode=live&vertical=finance&runId=${a.body.runId}`, { 'x-workspace': 'm1' })).status, 404);
+    assert.equal((await get(url, `/api/run-record?mode=live&vertical=airlines&runId=${a.body.runId}`, { 'x-workspace': 'm1' })).status, 404);
     const again = await act(url, 'mcp', { user: U, target: AGG, rpc: { method: 'tools/call', params: tools(`${A2N}__create_item`, { name: 'x' }) } }, 'm1');
     assert.ok(![a.body.runId, b.body.runId].includes(again.body.runId), 'a run id is never reused after Reset');
     // errors are { error, message }
@@ -354,7 +354,7 @@ function withStderr(fn) {
   console.error = (m) => errors.push(String(m));
   try { return { value: fn(), errors }; } finally { console.error = original; }
 }
-const callOnce = (c, log) => runAction({ ws: 'w', workspaces: c.workspaces, vertical: 'finance', cast: C, op: 'mcp', params: { user: U, target: DIRECT, rpc: { method: 'tools/call', params: tools('search', { query: 'q' }) } }, route, log });
+const callOnce = (c, log) => runAction({ ws: 'w', workspaces: c.workspaces, vertical: 'airlines', cast: C, op: 'mcp', params: { user: U, target: DIRECT, rpc: { method: 'tools/call', params: tools('search', { query: 'q' }) } }, route, log });
 
 test('a writer that throws part-way never breaks the action, its audit or its state; the run keeps its id and stays readable, every line is tried, and the reply says the log failed', async () => {
   const good = ctx(); const bad = ctx();
@@ -387,7 +387,7 @@ test('over HTTP a failing writer is reported in the act reply and the run is sti
       const a = await act(url, 'mcp', { user: U, target: DIRECT, rpc: { method: 'tools/list' } }, 'wf');
       assert.equal(a.status, 200);
       assert.ok(a.body.runId && a.body.runLogFailed === true);
-      const got = await (await get(url, `/api/run-record?mode=live&vertical=finance&runId=${a.body.runId}`, { 'x-workspace': 'wf' })).json();
+      const got = await (await get(url, `/api/run-record?mode=live&vertical=airlines&runId=${a.body.runId}`, { 'x-workspace': 'wf' })).json();
       assert.equal(got.record.runId, a.body.runId);
       assert.deepEqual(assertRunObservability(got.record), []);
     }, { log: () => { throw new Error('closed'); } });
@@ -464,8 +464,8 @@ test('over HTTP a malformed request answers 400 with no run id and leaves no wor
       const a = await act(url, 'mcp', params, `mal${i}`);
       assert.equal(a.status, 400);
       assert.equal(a.body.runId, null);
-      assert.equal(workspaces.peek(`mal${i}`, 'finance'), null, 'no slot was taken');
-      const none = await (await get(url, '/api/run-record?mode=live&vertical=finance', { 'x-workspace': `mal${i}` })).json();
+      assert.equal(workspaces.peek(`mal${i}`, 'airlines'), null, 'no slot was taken');
+      const none = await (await get(url, '/api/run-record?mode=live&vertical=airlines', { 'x-workspace': `mal${i}` })).json();
       assert.equal(none.record, null);
     }
   }, { log: (l) => lines.push(l) });
@@ -479,7 +479,7 @@ test('a run id is only returned for a run the workspace holds (the record route 
   // a store that does not keep the engine: the decisions are on stdout with run=-, and no id is returned
   const lines = [];
   const store = { peek: () => null, assertRoom() {}, adopt() {}, engine() { throw new Error('unused'); } };
-  const lost = runAction({ ws: 'w', workspaces: store, vertical: 'finance', cast: C, op: 'mcp', params: { user: U, target: DIRECT, rpc: { method: 'tools/list' } }, route, log: (l) => lines.push(l) });
+  const lost = runAction({ ws: 'w', workspaces: store, vertical: 'airlines', cast: C, op: 'mcp', params: { user: U, target: DIRECT, rpc: { method: 'tools/list' } }, route, log: (l) => lines.push(l) });
   assert.equal(lost.runId, null);
   assert.ok(lines.length > 1 && lines.every((l) => / run=-$/.test(l)));
 });
@@ -569,8 +569,8 @@ test('with the aggregate fault on, the listing says it was not cut by the aggreg
 });
 
 test('every Mock row names the step that made it, and the protocol list the page uses is made of real actions that are not runs', async () => {
-  const sc = MOCK_TABLE.verticals.finance.scenarios.find((x) => x.id === 'aggregate-cap');
-  const r = await buildRecordFor('finance', sc);
+  const sc = MOCK_TABLE.verticals.airlines.scenarios.find((x) => x.id === 'aggregate-cap');
+  const r = await buildRecordFor('airlines', sc);
   assert.ok(rows(r).every((x) => x.message.startsWith(`Step ${x.detail.scenarioStep}: `)));
   assert.ok(new Set(rows(r).map((x) => x.detail.scenarioStep)).size > 1, 'several calls in one scripted run, each marked');
   const fs = await import('node:fs');

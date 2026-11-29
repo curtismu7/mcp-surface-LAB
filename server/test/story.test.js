@@ -23,14 +23,14 @@ test('every field is tagged with where it comes from: deck claim, console swagge
   const swaggerRows = FIELD_SOURCES.filter((f) => f.source === 'swagger');
   assert.ok(swaggerRows.every((r) => /^model|^Members|^modelMcp/.test(r.field)), 'the "swagger" tag is used only for bare field-name rows');
   assert.ok(FIELD_SOURCES.filter((f) => f.source === 'measured').every((f) => /AI-DEMO2/.test(f.note)), 'every measured row names its source');
-  const story = buildStory(DEFAULT_CAST, 'finance');
+  const story = buildStory(DEFAULT_CAST, 'airlines');
   assert.ok(story.fieldSources.every((f) => f.sourceLabel));
 });
 
 test('every deck claim cites its slide (36 to 39), and the lab never says "door"', () => {
   assert.ok(CLAIMS.every((c) => [36, 37, 38, 39].includes(c.slide)));
   for (const s of [36, 37, 38, 39]) assert.ok(CLAIMS.some((c) => c.slide === s), `slide ${s}`);
-  assert.ok(!/\bdoor\b/i.test(JSON.stringify(buildStory(DEFAULT_CAST, 'finance'))));
+  assert.ok(!/\bdoor\b/i.test(JSON.stringify(buildStory(DEFAULT_CAST, 'airlines'))));
   assert.ok(CLAIMS.find((c) => c.id === 'deployment').claim.includes('clipped'), 'the clipped slide line is labelled as clipped');
 });
 
@@ -79,9 +79,9 @@ test('the diagrams are diagram-studio/1 data, valid, loaded by name, with no ove
 });
 
 test('the story lists the pieces the page needs: methods, auth modes, defects, scopes, the sample spec, the PKCE example pair and the CIMD URLs on reserved hosts', () => {
-  const s = buildStory(DEFAULT_CAST, 'finance');
+  const s = buildStory(DEFAULT_CAST, 'airlines');
   assert.deepEqual(s.authModes, ['none', 'static-token', 'user-token', 'oauth', 'token-pass']); assert.ok(s.defects.includes('replay') && s.defects.includes('alg-none'));
   assert.equal(JSON.parse(s.sampleSpec).openapi, '3.0.3'); assert.equal(s.pkce.challenge, 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
-  assert.ok(s.cimdUrls.every((u) => /^https:\/\/[a-z]+\.fabrikam\.example\/client\.json$/.test(u)));
+  assert.ok(s.cimdUrls.every((u) => /^https:\/\/[a-z]+\.airguard\.example\/client\.json$/.test(u)));
   assert.equal(s.catalogEntries.filter((e) => !e.verified).length, 1);
 });

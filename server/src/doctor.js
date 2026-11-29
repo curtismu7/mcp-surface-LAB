@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { assertBindAllowed, bindHost, portProblem, scanHosts, scanKeys, DEFAULT_PORT, PORT_MIN, PORT_MAX } from './safety.js';
 import { netguardSelfTest } from './netguard.js';
-import { VERTICALS, unfilled } from './cast.js';
+import { VERTICALS, DEFAULT_VERTICAL, unfilled } from './cast.js';
 import { buildStory, rawStory } from './story.js';
 import { Engine } from './engine.js';
 import { EXPECTED, PKCE_CHALLENGE, PKCE_VERIFIER, buildMockTable, runScenario, scenarioList } from './scenarios.js';
@@ -55,7 +55,7 @@ export async function runChecks({ env = process.env, table = MOCK_TABLE } = {}) 
   add('mock-table', JSON.stringify(fresh) === JSON.stringify(table) ? 'pass' : 'fail', JSON.stringify(fresh) === JSON.stringify(table) ? 'the mock table matches the engine' : 'the mock table drifts from the engine (run npm run mock-table)');
 
   // A live cycle on a throwaway engine, computed now: the aggregate cap at both enforcement points, and a hidden tool refused.
-  const e = new Engine(VERTICALS.finance); const c = e.cast; const agg = { kind: 'aggregate', id: 'all-in-one' };
+  const e = new Engine(VERTICALS[DEFAULT_VERTICAL]); const c = e.cast; const agg = { kind: 'aggregate', id: 'all-in-one' };
   const call = (user, name, args) => perform(e, 'mcp', { user, target: agg, rpc: { method: 'tools/call', params: { name, arguments: args } } });
   const atAgg = call(c.castUser, `${c.castApp2}__create_item`, { name: 'x' });
   const atHop = call(c.castUser, `${c.castApp2}__refund_item`, { id: 'r-1' });
@@ -75,7 +75,7 @@ export async function runChecks({ env = process.env, table = MOCK_TABLE } = {}) 
   add('rsa', k.publicKey.asymmetricKeyType === 'rsa' ? 'pass' : 'fail', 'RSA 2048 keys are generated locally on first use (never EC, never written to disk, never shown)');
 
   const raw = rawStory(); const text = JSON.stringify(raw);
-  const holes = unfilled(text, VERTICALS.finance);
+  const holes = unfilled(text, VERTICALS[DEFAULT_VERTICAL]);
   add('story-tokens', holes.length ? 'fail' : 'pass', holes.length ? `unfilled {{tokens}}: ${[...new Set(holes)].join(', ')}` : 'every {{cast}} token is filled');
   const badVert = Object.entries(VERTICALS).filter(([, v2]) => unfilled(text, v2).length).map(([k2]) => k2);
   add('verticals', badVert.length ? 'fail' : 'pass', badVert.length ? `verticals missing a token: ${badVert.join(', ')}` : `${Object.keys(VERTICALS).length} vertical packs fill every token`);
@@ -89,9 +89,9 @@ export async function runChecks({ env = process.env, table = MOCK_TABLE } = {}) 
   while (todo.length) { const x = todo.pop(); if (typeof x === 'string') leaves.push(x); else if (x && typeof x === 'object') todo.push(...Object.values(x)); }
   const keys = scanKeys(filled); const creds = leaves.flatMap((t) => findCredentials(t));
   add('story-keys', keys.length || creds.length ? 'fail' : 'pass', keys.length || creds.length ? 'credential-shaped text in the story data' : 'no credential-shaped value anywhere in the story data or the Mock table');
-  const story = buildStory(VERTICALS.finance, 'finance');
+  const story = buildStory(VERTICALS[DEFAULT_VERTICAL], DEFAULT_VERTICAL);
   add('masking', JSON.stringify(maskStory(story)) === JSON.stringify(story) ? 'pass' : 'fail', 'the response mask leaves the story untouched (it only changes credential-shaped values)');
-  add('diagrams', DIAGRAM_NAMES.every((n) => buildDiagram(VERTICALS.finance, n).steps.length > 0) ? 'pass' : 'fail', `${DIAGRAM_NAMES.length} diagram-studio/1 diagrams load and validate`);
+  add('diagrams', DIAGRAM_NAMES.every((n) => buildDiagram(VERTICALS[DEFAULT_VERTICAL], n).steps.length > 0) ? 'pass' : 'fail', `${DIAGRAM_NAMES.length} diagram-studio/1 diagrams load and validate`);
 
   const ng = await netguardSelfTest();
   add('netguard', ng.ok ? 'pass' : 'fail', ng.ok ? `blocked fetch, socket, socket-by-IP, dns lookup, dns resolve and udp to a non-loopback host (${ng.blocked}/6)` : ng.detail);

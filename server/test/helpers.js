@@ -6,7 +6,7 @@ import { Engine } from '../src/engine.js';
 import { perform } from '../src/actions.js';
 import { VERTICALS } from '../src/cast.js';
 
-export const C = VERTICALS.finance;
+export const C = VERTICALS.airlines;
 export const newEngine = (cast = C, opts) => new Engine(cast, opts);
 
 export async function withServer(fn, { configFile = '/nonexistent/customer.config.json', workspaces = createWorkspaces(), webDist = '/nonexistent/dist', env, proxyHosts, log } = {}) {
@@ -32,9 +32,9 @@ export function rawHttp(url, { method = 'GET', headers = {}, body } = {}) {
 }
 
 export const W = (id) => ({ 'x-workspace': id });
-export const act = async (url, op, params, ws = 'default', extra = {}) => { const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'finance', params, ...extra }, W(ws)); return { status: r.status, body: await r.json() }; };
+export const act = async (url, op, params, ws = 'default', extra = {}) => { const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'airlines', params, ...extra }, W(ws)); return { status: r.status, body: await r.json() }; };
 
-// people and applications (finance pack)
+// people and applications (airlines pack)
 export const A = C.castAdmin; export const A2 = C.castAdmin2; export const U = C.castUser; export const U2 = C.castUser2; export const X = C.castOutsider;
 export const [A1, A2N, A3, A4, A5, MISS] = [C.castApp1, C.castApp2, C.castApp3, C.castApp4, C.castApp5, C.castMissing];
 export const AGG = { kind: 'aggregate', id: 'all-in-one' };

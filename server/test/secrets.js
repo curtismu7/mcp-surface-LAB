@@ -32,9 +32,9 @@ export const KNOWN_MISSES = {
 // What must NOT be masked: ordinary prose, ids, dates, resource and policy names.
 export const PLAIN = [
   'I need read access to review the change for the release',
-  'please look at req-0001 on gh-repo-core for maya.chen until 2026-11-02T10:00:00Z under pol-code-write',
+  'please look at req-0001 on gh-repo-core for emma.hartley until 2026-11-02T10:00:00Z under pol-code-write',
   'the token requirements and the password policy are in the handbook',
-  'passing the review needs sign-off from priya.nair and lee.park, see non-human-identity-governance-track',
+  'passing the review needs sign-off from priya.nair and grace.okafor, see non-human-identity-governance-track',
   'Snowflake role ANALYST_RO on main.payments_gold, approved by ines.duarte (a data-owner) in Slack',
   'see https://github.example/payments-api/pull/123 and the incident write-up',
 ];

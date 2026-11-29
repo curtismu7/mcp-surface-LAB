@@ -1,5 +1,5 @@
 // {{token}} templating for the story and the seeded world. customer.config.json (optional, git-ignored) overrides brand, host and the first user.
-// Tokens are filled from one of three vertical packs. A test fails on any token a pack does not define.
+// Tokens are filled from one of four vertical packs (airlines is the default). A test fails on any token a pack does not define.
 // Every person, agent, application and host in a pack is synthetic: only .example hosts, no real company, tenant or account.
 import fs from 'node:fs';
 import { scanHosts } from './safety.js';
@@ -9,23 +9,28 @@ const MAX_CAST = 40;
 const ID = /^[a-z0-9.-]{1,40}$/;
 
 export const VERTICALS = {
+  airlines: {
+    castBrand: 'AirGuard Airlines', castHost: 'airguard', castAdmin: 'priya.nair', castAdmin2: 'grace.okafor', castUser: 'emma.hartley', castUser2: 'noah.reyes',
+    castOutsider: 'ravi.menon', castTeam: 'network-platform', castAgent: 'passenger-chat-agent', castApi: 'itineraries', castTenant2: 'groundco',
+    castApp1: 'booking', castApp2: 'loyalty', castApp3: 'flight-ops', castApp4: 'flight-archive', castApp5: 'legacy-pss', castMissing: 'crew-old', castRecord1: 'Rebooking request AG204', castRecord2: 'Codeshare partner onboarding', castRecord3: 'Winter schedule review', castRecord4: 'Network board pack',
+  },
   finance: {
     castBrand: 'Fabrikam Bank', castHost: 'fabrikam', castAdmin: 'priya.nair', castAdmin2: 'lee.park', castUser: 'maya.chen', castUser2: 'omar.reyes',
     castOutsider: 'sam.jones', castTeam: 'payments-platform', castAgent: 'recon-bot', castApi: 'invoices', castTenant2: 'contractco',
-    castApp1: 'ledger', castApp2: 'payments', castApp3: 'cases', castApp4: 'archive', castApp5: 'legacy-core', castMissing: 'treasury-old',
+    castApp1: 'ledger', castApp2: 'payments', castApp3: 'cases', castApp4: 'archive', castApp5: 'legacy-core', castMissing: 'treasury-old', castRecord1: 'Q3 reconciliation', castRecord2: 'Vendor onboarding', castRecord3: 'Year-end review', castRecord4: 'Board pack',
   },
   health: {
     castBrand: 'Contoso Health', castHost: 'contoso', castAdmin: 'grace.liu', castAdmin2: 'kofi.mensah', castUser: 'lena.ortiz', castUser2: 'tariq.hassan',
     castOutsider: 'noah.becker', castTeam: 'clinical-platform', castAgent: 'intake-bot', castApi: 'referrals', castTenant2: 'locumco',
-    castApp1: 'records', castApp2: 'claims', castApp3: 'triage', castApp4: 'imaging', castApp5: 'legacy-ehr', castMissing: 'pharmacy-old',
+    castApp1: 'records', castApp2: 'claims', castApp3: 'triage', castApp4: 'imaging', castApp5: 'legacy-ehr', castMissing: 'pharmacy-old', castRecord1: 'Q3 reconciliation', castRecord2: 'Vendor onboarding', castRecord3: 'Year-end review', castRecord4: 'Board pack',
   },
   retail: {
     castBrand: 'Northwind Retail', castHost: 'northwind', castAdmin: 'olu.adeyemi', castAdmin2: 'anna.berg', castUser: 'diego.ruiz', castUser2: 'hana.sato',
     castOutsider: 'mia.kowalski', castTeam: 'commerce-platform', castAgent: 'stock-bot', castApi: 'orders', castTenant2: 'seasonalco',
-    castApp1: 'stock', castApp2: 'checkout', castApp3: 'returns', castApp4: 'loyalty', castApp5: 'legacy-pos', castMissing: 'pricing-old',
+    castApp1: 'stock', castApp2: 'checkout', castApp3: 'returns', castApp4: 'loyalty', castApp5: 'legacy-pos', castMissing: 'pricing-old', castRecord1: 'Q3 reconciliation', castRecord2: 'Vendor onboarding', castRecord3: 'Year-end review', castRecord4: 'Board pack',
   },
 };
-export const DEFAULT_VERTICAL = 'finance';
+export const DEFAULT_VERTICAL = 'airlines';
 export const DEFAULT_CAST = VERTICALS[DEFAULT_VERTICAL];
 
 export const unfilled = (text, cast) => [...String(text).matchAll(TOKEN)].map((m) => m[1]).filter((k) => !Object.hasOwn(cast, k));

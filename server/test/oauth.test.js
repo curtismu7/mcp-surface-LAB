@@ -92,7 +92,7 @@ test('CIMD: every outcome is a simulated one from a fixed mock document, and eac
 
 test('CIMD URL form: https, a path, no fragment, no query, no credentials, no dot segments, written plainly; and never fetched for anything else', () => {
   const s = mk(); const r = (u) => code(() => s.resolveCimd(u, 0));
-  for (const bad of ['http://agent.fabrikam.example/client.json', 'https://agent.fabrikam.example/', 'https://agent.fabrikam.example', 'https://u:p@agent.fabrikam.example/client.json', 'https://agent.fabrikam.example/client.json#f', 'https://agent.fabrikam.example/client.json?x=1', 'https://agent.fabrikam.example/a/../client.json', 'HTTPS://AGENT.FABRIKAM.EXAMPLE/client.json', 'ftp://x.example/y', 'not a url', '', 5, null, `https://x.example/${'a'.repeat(300)}`]) assert.equal(r(bad), 'invalid_client_id', String(bad).slice(0, 40));
+  for (const bad of ['http://agent.airguard.example/client.json', 'https://agent.airguard.example/', 'https://agent.airguard.example', 'https://u:p@agent.airguard.example/client.json', 'https://agent.airguard.example/client.json#f', 'https://agent.airguard.example/client.json?x=1', 'https://agent.airguard.example/a/../client.json', 'HTTPS://AGENT.FABRIKAM.EXAMPLE/client.json', 'ftp://x.example/y', 'not a url', '', 5, null, `https://x.example/${'a'.repeat(300)}`]) assert.equal(r(bad), 'invalid_client_id', String(bad).slice(0, 40));
   assert.equal(r('https://elsewhere.example/client.json'), 'cimd_not_allowlisted');
   assert.equal(s.cimd.fetches, 0, 'nothing was fetched for any of them');
 });
