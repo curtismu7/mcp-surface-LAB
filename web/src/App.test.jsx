@@ -12,7 +12,7 @@ import { visible } from "./safeText";
 import { forgetWorkspace } from "./workspace";
 import { setJsonView } from "./components/JsonPane.jsx";
 
-const C = VERTICALS.finance;
+const C = VERTICALS.airlines;
 let server; let base; const realFetch = globalThis.fetch; let seen = []; let failDiagram = 0; // failDiagram: how many /api/diagram requests to abort (a dropped connection)
 beforeAll(async () => {
   const health = createHealth({ runChecks: async () => [], intervalMs: 3_600_000 });
@@ -38,6 +38,17 @@ const setValue = (id, value) => fireEvent.change(screen.getByTestId(id), { targe
 const pick = (id, value) => userEvent.selectOptions(screen.getByTestId(id), value);
 
 describe("shell", () => {
+  it("the default page is AirGuard Airlines: the airlines vertical is selected and no other brand shows", async () => {
+    await mount();
+    expect(screen.getByTestId("vertical-select")).toHaveValue("airlines");
+    expect(document.body).toHaveTextContent("AirGuard Airlines is a fictional company");
+    expect(document.body).toHaveTextContent(`${C.castApp1}__`);
+    for (const t of ["aggregate", "discovery", "openapi", "credentials", "catalog", "authorization", "creation", "diagram", "talk"]) {
+      await tab(TABS.find((x) => x.id === t).label);
+      expect(document.body.textContent).not.toMatch(/Meridian|Skyline Air|Northwind|Contoso|Fabrikam|Tessera|Harbor|Vellum|ledger|payments|invoice/i);
+    }
+  });
+
   it("has the nine tabs and the banner says Ping claim UNVERIFIED in the right mode on every tab, presenter mode included", async () => {
     expect(TABS.map((t) => t.id)).toEqual(["aggregate", "discovery", "openapi", "credentials", "catalog", "authorization", "creation", "diagram", "talk"]);
     expect(BANNER_UNKNOWN).toMatch(/UNVERIFIED on our tenant/);
@@ -84,7 +95,7 @@ describe("Live flows", () => {
   it("aggregate: the cap is proven at the aggregate, at the member hop, and by each fault switch alone", async () => {
     await mount(); await live();
     await click("list-tools"); const list = await screen.findByTestId("agent-tools", {}, T);
-    expect(list).toHaveTextContent("ledger__search"); expect(list).not.toHaveTextContent("payments__create_item");
+    expect(list).toHaveTextContent(`${C.castApp1}__search`); expect(list).not.toHaveTextContent(`${C.castApp2}__create_item`);
     await click("preset-agg-denies"); await click("call-tool");
     await waitFor(() => expect(screen.getByTestId("enforced-at")).toHaveTextContent(/^aggregate$/), T);
     await click("preset-member-denies"); await click("call-tool");
@@ -92,15 +103,15 @@ describe("Live flows", () => {
     await click("fault-agg"); await click("preset-agg-denies"); await click("call-tool");
     await waitFor(() => expect(screen.getByTestId("enforced-at")).toHaveTextContent(/member-hop \(aggregate cap\)/), T);
     await click("preset-ok"); await click("call-tool");
-    await waitFor(() => expect(screen.getByTestId("conn-ledger")).toHaveTextContent(/connects 1/), T);
-    expect(screen.getByTestId("conn-cases")).toHaveTextContent(/connects 0/);
+    await waitFor(() => expect(screen.getByTestId(`conn-${C.castApp1}`)).toHaveTextContent(/connects 1/), T);
+    expect(screen.getByTestId(`conn-${C.castApp3}`)).toHaveTextContent(/connects 0/);
   });
 
   it("aggregate: an alias collision is refused with its code, and a rename warns about the stranded grant", async () => {
     await mount(); await live();
-    setValue("alias-ledger", "payments"); await click("save-member-ledger");
+    setValue(`alias-${C.castApp1}`, C.castApp2); await click(`save-member-${C.castApp1}`);
     await waitFor(() => expect(screen.getByTestId("outcome")).toHaveTextContent(/alias_collision/), T);
-    setValue("alias-ledger", "books"); await click("save-member-ledger");
+    setValue(`alias-${C.castApp1}`, "tickets"); await click(`save-member-${C.castApp1}`);
     await screen.findByTestId("stale-grants", {}, T);
   });
 
@@ -117,7 +128,7 @@ describe("Live flows", () => {
     await mount(); await live(); await tab("OpenAPI to MCP");
     await click("preview"); await screen.findByTestId("tool-table", {}, T);
     expect(screen.getByTestId("tool-table").querySelectorAll("tbody tr").length).toBe(4);
-    await click("deploy"); await screen.findByTestId("server-invoices", {}, T);
+    await click("deploy"); await screen.findByTestId(`server-${C.castApi}`, {}, T);
     await pick("oa-tool", "getItem"); setValue("oa-args", '{"id":"i-2"}'); await click("oa-call");
     await waitFor(() => expect(screen.getByTestId("oa-answer")).toHaveTextContent(/Beta/), T);
     await click("remove-delete_items_by_id"); await click("preview");
@@ -129,8 +140,8 @@ describe("Live flows", () => {
 
   it("credentials: the five modes differ in what the backend sees; pass-through verifies and each defect is refused by the right party", async () => {
     await mount(); await live(); await tab("Credentials and pass-through");
-    await click("cred-call"); await waitFor(() => expect(screen.getAllByTestId("identity")[0]).toHaveTextContent(/service-account:ledger/), T);
-    await pick("cred-app", "payments"); await pick("cred-mode", "token-pass");
+    await click("cred-call"); await waitFor(() => expect(screen.getAllByTestId("identity")[0]).toHaveTextContent(new RegExp(`service-account:${C.castApp1}`)), T);
+    await pick("cred-app", C.castApp2); await pick("cred-mode", "token-pass");
     await waitFor(() => expect(screen.getByTestId("mint")).toBeInTheDocument(), T);
     await click("mint"); await waitFor(() => expect(screen.getByTestId("pass-verdict")).toHaveTextContent(/accepted/), T);
     expect(screen.getByTestId("unchanged")).toHaveTextContent(/same string/); expect(screen.getByTestId("mock-token").textContent.startsWith("eyJ")).toBe(true);
@@ -190,14 +201,14 @@ describe("Live flows", () => {
 
 describe("vertical switch", () => {
   for (const modeName of ["mock", "live"]) {
-    it(`switching the vertical finance > health > retail on every tab in ${modeName} mode never throws and never blanks the page`, async () => {
+    it(`switching the vertical airlines > finance > health > retail on every tab in ${modeName} mode never throws and never blanks the page`, async () => {
       const errors = []; const onErr = (e) => errors.push(String(e.error?.message || e.message)); window.addEventListener("error", onErr);
       const spy = vi.spyOn(console, "error").mockImplementation((...a) => { errors.push(a.map(String).join(" ").slice(0, 200)); });
       try {
         await mount(); if (modeName === "live") await live();
         for (const t of TABS) {
           await tab(t.label);
-          for (const v of ["health", "retail", "finance"]) {
+          for (const v of ["finance", "health", "retail", "airlines"]) {
             await pick("vertical-select", v);
             await waitFor(() => expect(screen.getByTestId("vertical-select").value).toBe(v), T);
             await waitFor(() => expect(document.querySelector("main [id^=panel-]").textContent.length).toBeGreaterThan(50), T);
@@ -279,7 +290,7 @@ describe("What Privilege did (Rule 25)", () => {
     expect(list).toHaveTextContent(/Aggregate: tool in the aggregate policy/); expect(list).toHaveTextContent("FAIL");
     expect(screen.getByTestId("trace-1")).toHaveTextContent("refused at: Aggregate: tool in the aggregate policy");
     expect(screen.getByTestId("trace-1-request-box")).toHaveTextContent("https://gateway.example.invalid/");
-    expect(screen.getByTestId("trace-1-request-box")).toHaveTextContent("payments__create_item");
+    expect(screen.getByTestId("trace-1-request-box")).toHaveTextContent(`${C.castApp2}__create_item`);
     // the Last action panel is still there and the panel sits after it
     const last = screen.getByTestId("last-action");
     expect(last.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

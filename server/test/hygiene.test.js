@@ -123,7 +123,7 @@ test('H6: a workspace id shaped like a credential is a 400 bad_workspace on ever
     for (const id of ids) {
       const calls = [
         await get(url, '/api/state?mode=live', W(id)),
-        await post(url, '/api/act/advance', { mode: 'live', vertical: 'finance', params: { minutes: 1 } }, W(id)),
+        await post(url, '/api/act/advance', { mode: 'live', vertical: 'airlines', params: { minutes: 1 } }, W(id)),
         await post(url, '/api/reset', {}, W(id)),
       ];
       for (const r of calls) {
@@ -135,11 +135,11 @@ test('H6: a workspace id shaped like a credential is a 400 bad_workspace on ever
     assert.equal(workspaces.size(), 0, 'no refused id took a slot');
     // ordinary ids still work
     for (const id of ['default', 'lab-2', 'maya-demo']) {
-      const r = await post(url, '/api/act/advance', { mode: 'live', vertical: 'finance', params: { minutes: 1 } }, W(id));
+      const r = await post(url, '/api/act/advance', { mode: 'live', vertical: 'airlines', params: { minutes: 1 } }, W(id));
       assert.equal(r.status, 200, id); assert.equal((await r.json()).workspace, id);
     }
     assert.equal(workspaces.size(), 3);
-    const known = await post(url, '/api/act/advance', { mode: 'live', vertical: 'finance', params: { minutes: 1 } }, W('password-reset-demo'));
+    const known = await post(url, '/api/act/advance', { mode: 'live', vertical: 'airlines', params: { minutes: 1 } }, W('password-reset-demo'));
     assert.equal(known.status, 400, 'known trade-off: a lab name that STARTS with password- is refused (isCredentialId reads the prefix)');
   }, { workspaces });
 });

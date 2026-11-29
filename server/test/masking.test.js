@@ -67,7 +67,7 @@ test('plain-language and short credentials are masked (a review found these raw)
 
 test('ordinary prose, ids, dates, resource and policy names are NOT masked (no false positives)', () => {
   for (const text of PLAIN) assert.equal(cleanFree(text), text);
-  for (const id of ['req-0001', 'g-0001', 'gh-repo-core', 'snow-role-writer', 'maya.chen', 'ledger-reconciler', 'pol-code-write', 'dbx-schema-pii', '2026-11-02T10:00:00.000Z']) assert.equal(cleanFree(id), id, id);
+  for (const id of ['req-0001', 'g-0001', 'gh-repo-core', 'snow-role-writer', 'emma.hartley', 'ledger-reconciler', 'pol-code-write', 'dbx-schema-pii', '2026-11-02T10:00:00.000Z']) assert.equal(cleanFree(id), id, id);
 });
 
 test('masking happens BEFORE the cut to length: a token that straddles the limit is masked, not half shown', () => {

@@ -8,7 +8,7 @@ import { forgetWorkspace } from "./workspace";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const answerWith = (make) => vi.stubGlobal("fetch", vi.fn(async () => make()));
-const LIVE = { mode: "live", vertical: "finance", last: { op: "mcp", runId: "run-abc-1" }, scenarioId: null };
+const LIVE = { mode: "live", vertical: "airlines", last: { op: "mcp", runId: "run-abc-1" }, scenarioId: null };
 const T = { timeout: 5000 };
 beforeEach(() => { cleanup(); forgetWorkspace(); });
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -57,7 +57,7 @@ describe("the answers the panel does show", () => {
   });
   it("the documented no-run answer is a quiet note under the empty state", async () => {
     answerWith(() => json({ record: null, message: "This scripted scenario takes no gateway, policy or approval decision, so it has no run record." }));
-    render(<RunRecordPanel mode="mock" vertical="finance" last={null} scenarioId="authorization" />);
+    render(<RunRecordPanel mode="mock" vertical="airlines" last={null} scenarioId="authorization" />);
     expect(await screen.findByTestId("ro-none", {}, T)).toHaveTextContent(/no run record/);
     expect(screen.queryByTestId("ro-error")).toBeNull();
   });

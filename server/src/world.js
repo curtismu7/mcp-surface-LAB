@@ -22,7 +22,7 @@ export const UPSTREAMS = {
   u4: { tools: [tool('search', 'Search the archive', true, { query: q })], prompts: [], resources: [] },
   u5: { tools: [tool('search', 'Search the legacy system', true, { query: q }), tool('bulk_export', 'Bulk export', false)], prompts: [], resources: [] },
 };
-export const RECORDS = (c) => [{ id: 'r-1', owner: c.castUser, text: 'Q3 reconciliation' }, { id: 'r-2', owner: c.castUser, text: 'Vendor onboarding' }, { id: 'r-3', owner: c.castUser2, text: 'Year-end review' }, { id: 'r-4', owner: c.castAdmin, text: 'Board pack' }];
+export const RECORDS = (c) => [{ id: 'r-1', owner: c.castUser, text: c.castRecord1 }, { id: 'r-2', owner: c.castUser, text: c.castRecord2 }, { id: 'r-3', owner: c.castUser2, text: c.castRecord3 }, { id: 'r-4', owner: c.castAdmin, text: c.castRecord4 }];
 
 export const roster = (c) => [
   { id: c.castAdmin, role: 'admin', groups: ['admins'] }, { id: c.castAdmin2, role: 'admin', groups: ['admins'] },

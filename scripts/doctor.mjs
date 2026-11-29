@@ -24,8 +24,8 @@ try {
   const { server, url } = await startHttpServer({ port: 0, host: '127.0.0.1', app: createApp({ health }) });
   try {
     const base = url.replace(/\/$/, ''); const h = { 'content-type': 'application/json', origin: base, 'x-workspace': 'doctor' };
-    const act = async (op, params) => { const r = await fetch(`${base}/api/act/${op}`, { method: 'POST', headers: h, body: JSON.stringify({ mode: 'live', vertical: 'finance', params }) }); return { status: r.status, body: await r.json() }; };
-    const cast = (await (await fetch(`${base}/api/story?vertical=finance`)).json()).cast;
+    const act = async (op, params) => { const r = await fetch(`${base}/api/act/${op}`, { method: 'POST', headers: h, body: JSON.stringify({ mode: 'live', vertical: 'airlines', params }) }); return { status: r.status, body: await r.json() }; };
+    const cast = (await (await fetch(`${base}/api/story?vertical=airlines`)).json()).cast;
     const agg = { kind: 'aggregate', id: 'all-in-one' };
     const list = await act('mcp', { user: cast.castUser, target: agg, rpc: { method: 'tools/list' } });
     const denied = await act('mcp', { user: cast.castUser, target: agg, rpc: { method: 'tools/call', params: { name: `${cast.castApp2}__create_item`, arguments: { name: 'x' } } } });
