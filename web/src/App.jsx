@@ -35,10 +35,10 @@ export const TABS = [
   { id: "talk", label: "Talk track" },
 ];
 // The Real-or-mock modal's line per mode (the old banner's facts). Live is the lab's own local engine, so its REAL line says it is still simulated;
-// the claim label is also on every tab as a claim tag. Until the mode is known the modal says MOCK.
+// the claim label is also on every tab as a claim tag. The modal shows nothing (mode null) until /api/info has answered, and stays off if it fails.
 export const MODE_LINES = {
-  mock: "SIMULATED: tables from the lab's own gateway engine, read-only. Every product claim is a Ping release claim, UNVERIFIED on our tenant (release 2026-11-02); no tenant, gateway or network is touched.",
-  real: "LIVE, but still SIMULATED: the lab's own local gateway engine acts on your calls, loopback only, zero outbound. Every product claim is a Ping release claim, UNVERIFIED on our tenant.",
+  mock: "SIMULATED: tables from the lab's own gateway engine, read-only (the OpenAPI parser also runs on what you paste). Every product claim is a Ping release claim, UNVERIFIED on our tenant (release 2026-11-02); no tenant, gateway or network is touched.",
+  real: "LIVE, but still SIMULATED: the lab's own in-process gateway engine acts on your calls, edits and proposals; it is not a Ping gateway. Loopback only, zero outbound. Every product claim is a Ping release claim, UNVERIFIED on our tenant.",
 };
 const MODE_KEY = "msf.mode";
 const THEME_KEY = "msf.theme";
@@ -55,6 +55,7 @@ export default function App() {
   const [vertical, setVertical] = useState("finance");
   const [story, setStory] = useState(null);
   const [mode, setModeState] = useState(null);
+  const [infoOk, setInfoOk] = useState(false); // /api/info answered: only then does the modal claim a mode
   const [scenarioId, setScenarioId] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(tabFromHash());
@@ -71,7 +72,7 @@ export default function App() {
   useEffect(() => { if (theme === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { applyFontSize(fontStep); try { localStorage.setItem("msf.font", fontStep); } catch { /* not remembered */ } }, [fontStep]);
 
-  useEffect(() => { getJson("/api/info").then((i) => setModeState((m) => m || savedMode() || i.mode), () => setModeState((m) => m || savedMode() || "mock")); }, []);
+  useEffect(() => { getJson("/api/info").then((i) => { setModeState((m) => m || savedMode() || i.mode); setInfoOk(true); }, () => setModeState((m) => m || savedMode() || "mock")); }, []);
   useEffect(() => {
     let live = true; // a late story for a vertical the visitor has already left is dropped
     getJson(`/api/story?vertical=${encodeURIComponent(vertical)}`).then((j) => { if (live) { setStory(j); setError(null); } }, (e) => { if (live) setError(e.message); });
@@ -201,7 +202,7 @@ export default function App() {
       </main>
 
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={story?.talkTrack ?? []} />
-      <ModeModal mode={mode === "live" ? "real" : "mock"} lines={MODE_LINES} storageKey="msf-mode" />
+      <ModeModal mode={!infoOk || !mode ? null : mode === "live" ? "real" : "mock"} lines={MODE_LINES} storageKey="msf-mode" />
     </div>
   );
 }

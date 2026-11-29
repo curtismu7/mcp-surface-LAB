@@ -51,6 +51,8 @@ describe("shell", () => {
       await waitFor(() => expect(screen.getAllByTestId("claim-tag").length).toBeGreaterThan(0), T);
       for (const tag of screen.getAllByTestId("claim-tag")) expect(tag).toHaveTextContent("Ping release claim, UNVERIFIED on our tenant");
     }
+    // While the modal is open it owns the keyboard (every key but Escape and Tab is stopped), so close it before the presenter keys.
+    await userEvent.click(await screen.findByTestId("mode-modal-ok", {}, T));
     await userEvent.keyboard("p"); // presenter mode, on the Talk track tab
     for (const t of TABS) {
       await tab(t.label);
@@ -69,6 +71,7 @@ describe("shell", () => {
     expect(modal).toHaveTextContent(MODE_LINES.mock);
     expect(modal).toHaveTextContent(/SIMULATED/);
     expect(modal).toHaveTextContent(/UNVERIFIED on our tenant/);
+    expect(modal).toHaveTextContent(/OpenAPI parser also runs on what you paste/);
     await userEvent.click(screen.getByTestId("mode-modal-ok"));
     expect(screen.queryByTestId("mode-modal")).toBeNull();
     unmount();
@@ -80,8 +83,27 @@ describe("shell", () => {
     expect(real).toHaveTextContent("REAL");
     expect(real).toHaveTextContent(MODE_LINES.real);
     expect(real).toHaveTextContent(/still SIMULATED/);
+    expect(real).toHaveTextContent(/not a Ping gateway/);
     expect(real).toHaveTextContent(/UNVERIFIED on our tenant/);
     expect(screen.getByTestId("mode")).toHaveTextContent("Mode: live");
+  });
+
+  it("shows no modal until /api/info has answered, and none when it fails (the mode is not known)", async () => {
+    let release; const gate = new Promise((r) => { release = r; });
+    const before = globalThis.fetch;
+    globalThis.fetch = async (u, init) => { if (String(u).endsWith("/api/info")) await gate; return before(u, init); };
+    try {
+      render(<App />); await screen.findByRole("navigation", { name: "Lab sections" }, T);
+      await new Promise((r) => setTimeout(r, 100));
+      expect(screen.queryByTestId("mode-modal")).toBeNull();
+      release();
+      expect((await screen.findByTestId("mode-modal", {}, T)).dataset.mode).toBe("mock");
+      cleanup(); try { window.sessionStorage.clear(); } catch { /* ignore */ }
+      globalThis.fetch = async (u, init) => { if (String(u).endsWith("/api/info")) throw new TypeError("Failed to fetch"); return before(u, init); };
+      render(<App />); await screen.findByRole("navigation", { name: "Lab sections" }, T);
+      await new Promise((r) => setTimeout(r, 100));
+      expect(screen.queryByTestId("mode-modal")).toBeNull();
+    } finally { globalThis.fetch = before; }
   });
 
   it("makes no non-local request", async () => {
