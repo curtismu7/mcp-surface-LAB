@@ -233,11 +233,11 @@ test('OpenAPI tool schema size: 8000 characters accepted, 8001 refused', () => {
 
 // ---- workspaces.js, the body, the wire, the text limits ----------------------------------------------------------------------------------------
 test('workspaces: 200 are held, the 201st is refused (503); a workspace lives exactly 1 hour untouched (3600000 ms stays, 3600001 ms goes)', () => {
-  const ws = createWorkspaces(); for (let i = 0; i < 200; i++) ws.engine(`w${i}`, 'finance', C);
-  assert.equal(code(() => ws.engine('w200', 'finance', C)), 'workspace_limit'); assert.equal(ws.size(), 200);
-  let t = 0; const timed = createWorkspaces({ now: () => t }); timed.engine('a', 'finance', C); // made at t = 0
-  t = 3_600_000; assert.ok(timed.peek('a', 'finance'), 'an hour exactly: still there');
-  t = 3_600_001; assert.equal(timed.peek('a', 'finance'), null, 'an hour and a millisecond: gone');
+  const ws = createWorkspaces(); for (let i = 0; i < 200; i++) ws.engine(`w${i}`, 'airlines', C);
+  assert.equal(code(() => ws.engine('w200', 'airlines', C)), 'workspace_limit'); assert.equal(ws.size(), 200);
+  let t = 0; const timed = createWorkspaces({ now: () => t }); timed.engine('a', 'airlines', C); // made at t = 0
+  t = 3_600_000; assert.ok(timed.peek('a', 'airlines'), 'an hour exactly: still there');
+  t = 3_600_001; assert.equal(timed.peek('a', 'airlines'), null, 'an hour and a millisecond: gone');
 });
 
 test('the JSON body limit is 64 KiB: 65536 bytes are read, 65537 are refused (413)', async () => {

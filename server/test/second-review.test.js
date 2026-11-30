@@ -118,7 +118,7 @@ test('N2: a pure preview in Live needs no workspace slot: it works in a new work
     assert.equal(workspaces.size(), 1);
     const p = await act(url, 'oaPreview', { spec }, 'brand-new');
     assert.equal(p.status, 200, 'the review repro answered 503 workspace_limit'); assert.equal(p.body.result.tools[0].name, 'a');
-    assert.equal(workspaces.size(), 1, 'no slot was taken'); assert.equal(workspaces.peek('brand-new', 'finance'), null);
+    assert.equal(workspaces.size(), 1, 'no slot was taken'); assert.equal(workspaces.peek('brand-new', 'airlines'), null);
     const blocked = await act(url, 'advance', { minutes: 5 }, 'brand-new');
     assert.equal(blocked.status, 503); assert.equal(blocked.body.error, 'workspace_limit');
     const mine = await act(url, 'oaPreview', { spec }, 'full');

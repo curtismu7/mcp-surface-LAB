@@ -52,7 +52,7 @@ const tabFromHash = () => { const h = window.location.hash.replace("#", ""); ret
 const savedMode = () => { try { const m = window.localStorage.getItem(MODE_KEY); return m === "live" || m === "mock" ? m : null; } catch { return null; } };
 
 export default function App() {
-  const [vertical, setVertical] = useState("finance");
+  const [vertical, setVertical] = useState("airlines");
   const [story, setStory] = useState(null);
   const [mode, setModeState] = useState(null);
   const [infoOk, setInfoOk] = useState(false); // /api/info answered: only then does the modal claim a mode
@@ -146,7 +146,7 @@ export default function App() {
         </nav>
         <TopMenu
           mode={{ value: mode === "live" ? "real" : (mode || "mock"), onChange: switchSource }}
-          vertical={{ value: vertical, onChange: setVertical, options: story ? story.verticals : ["finance"] }}
+          vertical={{ value: vertical, onChange: setVertical, options: story ? story.verticals : ["airlines"] }}
           theme={{ value: theme, onChange: pickTheme }}
           fontSize={{ value: fontStep, onChange: setFontStep }}
           present={{ active: presenter, onToggle: () => setPresenter((v) => !v), label: "Presenter (P)" }}

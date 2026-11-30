@@ -44,7 +44,7 @@ test('O4: the mock-issued assertion is opaque at result.mockToken only', () => {
 });
 
 test('O5: the credentials panel of the state is read as lab data (state.credentials), nowhere else', () => {
-  const panel = { modes: ['none', 'static-token', 'user-token'], maxAssertionLifetimeSec: 300, issuer: 'https://portal.fabrikam.example', attemptsTotal: 0 };
+  const panel = { modes: ['none', 'static-token', 'user-token'], maxAssertionLifetimeSec: 300, issuer: 'https://portal.airguard.example', attemptsTotal: 0 };
   assert.deepEqual(maskDeep({ state: { credentials: panel } }), { state: { credentials: panel } });
   assert.equal(maskDeep({ credentials: panel }).credentials.issuer, '[masked:assignment]', 'the same panel at another place is a credentials value');
   assert.equal(maskDeep({ credentials: panel }).credentials.maxAssertionLifetimeSec, '[masked:assignment]');
@@ -56,5 +56,5 @@ test('O6: what a visitor typed (scrub, maskTyped) keeps only the mock OAuth toke
   assert.deepEqual(maskTyped({ code: 'mock-code-0001' }), { code: 'mock-code-0001' });
   assert.equal(maskTyped({ refresh_token: 'mock-refresh-0001x' }).refresh_token, '[masked:assignment]');
   assert.equal(scrub({ result: { mockToken: JWT } }).result.mockToken, '[masked:assignment]');
-  assert.equal(scrub({ state: { credentials: { issuer: 'https://portal.fabrikam.example' } } }).state.credentials.issuer, '[masked:assignment]');
+  assert.equal(scrub({ state: { credentials: { issuer: 'https://portal.airguard.example' } } }).state.credentials.issuer, '[masked:assignment]');
 });

@@ -37,7 +37,7 @@ test('typing every credential shape into every string and every key of every act
           const all = [...variants(SKEL[op], nd.raw)];
           for (const body of full ? all : [all[all.length - 1]]) { // the main shapes in every position; the others with every string replaced at once
             const ws = `echo-${n++}`;
-            const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'finance', params: body }, W(ws));
+            const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'airlines', params: body }, W(ws));
             const t = strip(`${await r.text()} ${[...r.headers.values()].join(' ')}`);
             assert.ok(!t.includes(nd.probe), `${nd.k} via ${op}: the raw value is in the answer: ${t.slice(0, 120)}`);
             for (const x of nd.also || []) assert.ok(!t.includes(x), `${nd.k} via ${op}: the encoded value is in the answer`);

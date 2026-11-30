@@ -12,16 +12,16 @@ test('health, info and story answer; the story fills every token for every verti
     assert.equal(h.schema, 'demo-health/1'); assert.equal(h.demo.id, 'mcp-surface-lab'); assert.equal(h.runtime, 'offline');
     const info = await json(await get(url, '/api/info'));
     assert.deepEqual([info.simulated, info.unverified, info.release], [true, true, '2026-11-02']);
-    for (const v of ['finance', 'health', 'retail']) {
+    for (const v of ['airlines', 'finance', 'health', 'retail']) {
       const s = await json(await get(url, `/api/story?vertical=${v}`));
       assert.ok(!/\{\{/.test(JSON.stringify(s)), v); assert.equal(s.vertical, v); assert.equal(s.scenarios.length, 8);
     }
     // N1: a vertical the lab does not have is a 400 on a GET as it is on a POST (it used to fall back to the default and answer 200)
-    for (const bad of ['__proto__', 'junk', 'constructor', 'FINANCE']) { const r = await get(url, `/api/story?vertical=${bad}`); assert.equal(r.status, 400, bad); assert.equal((await r.json()).error, 'bad_vertical'); }
-    const twice = await get(url, '/api/story?vertical=finance&vertical=health'); assert.equal(twice.status, 400, 'a repeated query value is not a vertical');
+    for (const bad of ['__proto__', 'junk', 'constructor', 'AIRLINES']) { const r = await get(url, `/api/story?vertical=${bad}`); assert.equal(r.status, 400, bad); assert.equal((await r.json()).error, 'bad_vertical'); }
+    const twice = await get(url, '/api/story?vertical=airlines&vertical=health'); assert.equal(twice.status, 400, 'a repeated query value is not a vertical');
     assert.equal((await get(url, '/api/state?mode=mock&vertical=junk')).status, 400); assert.equal((await get(url, '/api/state?mode=live&vertical=junk')).status, 400);
     assert.equal((await get(url, '/api/diagram?vertical=junk')).status, 400);
-    assert.equal((await get(url, '/api/story')).status, 200, 'no vertical = the default'); assert.equal((await json(await get(url, '/api/story'))).vertical, 'finance');
+    assert.equal((await get(url, '/api/story')).status, 200, 'no vertical = the default'); assert.equal((await json(await get(url, '/api/story'))).vertical, 'airlines');
     assert.equal((await get(url, '/api/health', {})).headers.get('cache-control'), 'no-store');
     assert.equal((await post(url, '/api/health', {})).status, 405);
   });
@@ -49,8 +49,8 @@ test('rule 19: POST /api/mode {source} switches the server-side mode at runtime;
 
 test('the state: Mock gives a generated scenario, Live gives the workspace engine, both the same shape', async () => {
   await withServer(async (url) => {
-    const m = await json(await get(url, '/api/state?mode=mock&vertical=finance&scenario=catalog'));
-    const l = await json(await get(url, '/api/state?mode=live&vertical=finance'));
+    const m = await json(await get(url, '/api/state?mode=mock&vertical=airlines&scenario=catalog'));
+    const l = await json(await get(url, '/api/state?mode=live&vertical=airlines'));
     assert.equal(m.scenario.id, 'catalog'); assert.equal(m.scenarios.length, 8); assert.equal(m.state.catalog.deployments.length, 2);
     assert.deepEqual(Object.keys(m.state).sort(), Object.keys(l.state).sort(), 'one shape for both');
     assert.equal(l.state.catalog.deployments.length, 0);
@@ -63,19 +63,19 @@ test('the state: Mock gives a generated scenario, Live gives the workspace engin
 test('Mock is read-only: every action but the pure OpenAPI preview is refused with 409 and changes nothing; the preview runs the same parser', async () => {
   await withServer(async (url) => {
     for (const op of ['mcp', 'advance', 'setPolicy', 'oaDeploy', 'passThrough', 'catDeploy', 'oauthRegister', 'propose', 'decide', 'sessionOpen', 'setFault']) {
-      const r = await post(url, `/api/act/${op}`, { mode: 'mock', vertical: 'finance', params: {} }); assert.equal(r.status, 409, op); assert.equal((await r.json()).error, 'mock_is_read_only');
+      const r = await post(url, `/api/act/${op}`, { mode: 'mock', vertical: 'airlines', params: {} }); assert.equal(r.status, 409, op); assert.equal((await r.json()).error, 'mock_is_read_only');
     }
-    const spec = (await json(await get(url, '/api/story?vertical=finance'))).sampleSpec;
-    const p = await post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'finance', params: { spec } }); const b = await p.json();
+    const spec = (await json(await get(url, '/api/story?vertical=airlines'))).sampleSpec;
+    const p = await post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'airlines', params: { spec } }); const b = await p.json();
     assert.equal(p.status, 200); assert.equal(b.result.tools.length, 4); assert.equal(b.state, undefined, 'a Mock answer carries no engine state');
-    const bad = await post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'finance', params: { spec: 'openapi: 3' } }); assert.equal(bad.status, 400);
+    const bad = await post(url, '/api/act/oaPreview', { mode: 'mock', vertical: 'airlines', params: { spec: 'openapi: 3' } }); assert.equal(bad.status, 400);
     assert.equal((await json(await get(url, '/api/state?mode=live'))).state.apps.length, 5);
   });
 });
 
 test('actions need a mode, an object body, only known top-level keys, a known action name; honest statuses for every refusal', async () => {
   await withServer(async (url) => {
-    assert.equal((await post(url, '/api/act/advance', { vertical: 'finance', params: { minutes: 1 } })).status, 400);
+    assert.equal((await post(url, '/api/act/advance', { vertical: 'airlines', params: { minutes: 1 } })).status, 400);
     assert.equal((await post(url, '/api/act/advance', { mode: 'prod', params: { minutes: 1 } })).status, 400);
     assert.equal((await post(url, '/api/act/advance', [1])).status, 400);
     const unk = await post(url, '/api/act/advance', { mode: 'live', params: { minutes: 1 }, token: 'x' }); assert.equal(unk.status, 400); assert.equal((await unk.json()).error, 'unknown_field');
@@ -100,14 +100,14 @@ test('a refused call carries the JSON-RPC error, the enforcement point and the w
 test('every Live answer carries one trace: a W3C traceparent on every hop and in the response header; the lab always starts its own trace and never echoes a caller-sent id', async () => {
   await withServer(async (url) => {
     const tp = `00-${'a'.repeat(32)}-${'b'.repeat(16)}-01`;
-    const r = await post(url, '/api/act/mcp', { mode: 'live', vertical: 'finance', params: { user: U, target: { kind: 'app', id: A1 }, rpc: { method: 'tools/list' } } }, { traceparent: tp });
+    const r = await post(url, '/api/act/mcp', { mode: 'live', vertical: 'airlines', params: { user: U, target: { kind: 'app', id: A1 }, rpc: { method: 'tools/list' } } }, { traceparent: tp });
     const b = await r.json();
     assert.match(b.traceId, /^[0-9a-f]{32}$/); assert.notEqual(b.traceId, 'a'.repeat(32), 'a caller-sent trace id is never continued');
     assert.match(r.headers.get('traceparent'), /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/); assert.ok(!r.headers.get('traceparent').includes('a'.repeat(32)));
     assert.match(b.hops[0].request.headers.traceparent, /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/); assert.ok(b.hops.length >= 4);
     assert.ok(b.hops.every((h) => !JSON.stringify(h).includes('a'.repeat(32))));
     assert.deepEqual(b.hops.map((h) => h.n), b.hops.map((_, i) => i + 1));
-    for (const bad of ['garbage', `00-${'f'.repeat(32)}-${'1'.repeat(16)}-01`]) { const r2 = await post(url, '/api/act/mcp', { mode: 'live', vertical: 'finance', params: { user: U, target: { kind: 'app', id: A1 }, rpc: { method: 'tools/list' } } }, { traceparent: bad }); const b2 = await r2.json(); assert.match(b2.traceId, /^[0-9a-f]{32}$/); assert.ok(!JSON.stringify(b2).includes('f'.repeat(32))); }
+    for (const bad of ['garbage', `00-${'f'.repeat(32)}-${'1'.repeat(16)}-01`]) { const r2 = await post(url, '/api/act/mcp', { mode: 'live', vertical: 'airlines', params: { user: U, target: { kind: 'app', id: A1 }, rpc: { method: 'tools/list' } } }, { traceparent: bad }); const b2 = await r2.json(); assert.match(b2.traceId, /^[0-9a-f]{32}$/); assert.ok(!JSON.stringify(b2).includes('f'.repeat(32))); }
   });
 });
 
@@ -201,7 +201,7 @@ test('request-shape statuses: a known route with the wrong method is 405, a non-
       const t = await r.text();
       assert.equal(r.status, 400, String(vertical)); assert.equal(JSON.parse(t).error, 'bad_vertical'); assert.ok(!t.includes(secretLike));
     }
-    for (const vertical of ['finance', 'health', 'retail', undefined]) assert.equal((await post(url, '/api/act/advance', { mode: 'live', vertical, params: { minutes: 1 } }, W('vert-ok'))).status, 200, String(vertical));
+    for (const vertical of ['airlines', 'finance', 'health', 'retail', undefined]) assert.equal((await post(url, '/api/act/advance', { mode: 'live', vertical, params: { minutes: 1 } }, W('vert-ok'))).status, 200, String(vertical));
   });
 });
 

@@ -10,11 +10,11 @@ Slides 36 to 39 describe the MCP gateway as the single, governed way agents reac
 
 ## One endpoint, namespaced tools
 
-The agent connects once to the aggregate. Every member's tools arrive in one listing, each prefixed with its alias, so ledger__search and payments__search never collide. Rename an alias and the tool names change with it; a grant written for the old name stops matching (a measured note).
+The agent connects once to the aggregate. Every member's tools arrive in one listing, each prefixed with its alias, so booking__search and loyalty__search never collide. Rename an alias and the tool names change with it; a grant written for the old name stops matching (a measured note).
 
 ## The aggregate's policy is the cap
 
-Look at the payments member: it allows create_item for staff, but the aggregate's policy does not, so the tool is hidden from the listing and refused at the aggregate. The other way round, refund_item is allowed by the aggregate and denied by the member, so it is refused at the member hop. Switch on the two faults to see each layer alone is enough: the cap is enforced twice.
+Look at the loyalty member: it allows create_item for staff, but the aggregate's policy does not, so the tool is hidden from the listing and refused at the aggregate. The other way round, refund_item is allowed by the aggregate and denied by the member, so it is refused at the member hop. Switch on the two faults to see each layer alone is enough: the cap is enforced twice.
 
 ## Lazy, honest members
 
@@ -83,7 +83,7 @@ Every box on the page says where it comes from: deck claim, console swagger name
 
 ## The scripted scenarios (Mock mode)
 
-1. **The aggregate's policy is the cap, enforced twice.** One endpoint fronts ledger, payments, cases, archive and legacy-core. A tool the member allows but the aggregate denies is hidden and refused at the aggregate; a tool the aggregate allows but the member denies is refused at the member hop. Each fault switch shows one layer alone is enough.
+1. **The aggregate's policy is the cap, enforced twice.** One endpoint fronts booking, loyalty, flight-ops, flight-archive and legacy-pss. A tool the member allows but the aggregate denies is hidden and refused at the aggregate; a tool the aggregate allows but the member denies is refused at the member hop. Each fault switch shows one layer alone is enough.
 2. **Aliases, lazy connections and members that are missing, down or hang.** Members are resolved from the tenant's own applications and connected only when a tool is called. A missing or unreachable member is reported, not dropped; a member recorded as sse hangs (a measured note). An alias clash is refused, and renaming an alias strands the old grant.
 3. **Entitlement-aware discovery: removed in flight, never callable.** The upstream lists everything. The gateway filters the listing in flight on a plain body, on a stream split into small chunks with comments and notifications, and on gzip. A tool you may not see cannot be called, and the refusal is the same as for one that does not exist.
 4. **OpenAPI to MCP: a spec becomes tools, and follows the spec.** This runs for real. The spec is parsed under hard limits, every operation becomes a tool, the generated server is fronted as an ordinary application, and a removed operation disappears on redeploy. Remote references and YAML are refused.

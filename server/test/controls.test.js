@@ -72,7 +72,7 @@ test('B1: a control character typed into ANY free-text field of ANY action never
         for (const body of [all[all.length - 1], ...all.slice(0, -1).filter((_, i) => i % 3 === 0)]) { // every string at once, and a third of the single-position variants
           const ws = `ctl-${n++}`;
           if (op === 'mcp') await act(url, 'setSessionLogging', { actor: C.castAdmin, enabled: true }, ws); // so the arguments are recorded too
-          const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'finance', params: body }, W(ws));
+          const r = await post(url, `/api/act/${op}`, { mode: 'live', vertical: 'airlines', params: body }, W(ws));
           const t = `${await r.text()} ${[...r.headers.values()].join(' ')}`;
           assert.ok(!t.includes(sh.probe), `${sh.k} U+${c.charCodeAt(0).toString(16)} via ${op}: ${t.slice(0, 160)}`);
           if (n % 11 === 0) { const st = await (await get(url, '/api/state?mode=live', W(ws))).text(); assert.ok(!st.includes(sh.probe), `${sh.k} via ${op}: in the state`); }
@@ -154,7 +154,7 @@ test('S2: user:password@host without a scheme is masked, with or without leading
     assert.ok(!maskResponseText(t).includes('hunter2xyz') && !maskResponseText(t).includes('w0rd'), `the response mask: ${t}`);
   }
   assert.equal(cleanFree('admin:hunter2xyz@db.example'), '[masked:userinfo]db.example', 'only the login is replaced, the host stays');
-  for (const t of ['maya.chen@fabrikam.example', 'mailto:maya.chen@fabrikam.example', 'contact maya.chen@fabrikam.example or lee.park@fabrikam.example', 'Re: status', 'ratio 3:4 at 5pm', 'time 12:30 @ the office', 'ledger:read']) assert.equal(cleanFree(t), t, t);
+  for (const t of ['emma.hartley@airguard.example', 'mailto:emma.hartley@airguard.example', 'contact emma.hartley@airguard.example or grace.okafor@airguard.example', 'Re: status', 'ratio 3:4 at 5pm', 'time 12:30 @ the office', 'ledger:read']) assert.equal(cleanFree(t), t, t);
 });
 
 // ---- S3: JSON-quoted assignment ----------------------------------------------------------------------------------------------------------------------
