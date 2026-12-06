@@ -25,15 +25,15 @@
 .ro-legend { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; color: var(--text-body); font-size: 0.8125rem; line-height: 1.5; }
 .ro-legend li { overflow-wrap: anywhere; }
 
-/* Six lanes, one row per layer */
+/* Six lanes, one row per layer. Each lane is a 1px full border in its layer colour, never a side stripe (rule S1). */
 .ro-lanes { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
-.ro-lane { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border: 1px solid var(--border); border-left-width: 6px; border-radius: 8px; background: var(--surface); }
-.ro-lane[data-layer="person"] { border-left-color: var(--lane-idp); }
-.ro-lane[data-layer="agent"] { border-left-color: var(--lane-agent); }
-.ro-lane[data-layer="authorize"] { border-left-color: var(--lane-authorize); }
-.ro-lane[data-layer="privilege"] { border-left-color: var(--lane-privilege); }
-.ro-lane[data-layer="gateway"] { border-left-color: var(--lane-gateway); }
-.ro-lane[data-layer="resource"] { border-left-color: var(--lane-mcp); }
+.ro-lane { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.ro-lane[data-layer="person"] { border-color: var(--lane-idp); }
+.ro-lane[data-layer="agent"] { border-color: var(--lane-agent); }
+.ro-lane[data-layer="authorize"] { border-color: var(--lane-authorize); }
+.ro-lane[data-layer="privilege"] { border-color: var(--lane-privilege); }
+.ro-lane[data-layer="gateway"] { border-color: var(--lane-gateway); }
+.ro-lane[data-layer="resource"] { border-color: var(--lane-mcp); }
 .ro-lane-name, .ro-expand, .ro-link { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; cursor: pointer; text-align: left; }
 .ro-lane-name { font-weight: 700; min-width: 9.5rem; }
 .ro-lane-name[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -54,12 +54,12 @@
 .ro-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; min-width: 0; }
 .ro-table th:nth-child(1) { width: 25%; } .ro-table th:nth-child(2) { width: 9%; } .ro-table th:nth-child(3) { width: 12%; }
 .ro-table th:nth-child(4) { width: 9%; } .ro-table th:nth-child(6) { width: 14%; }
-.ro-time .ro-expand { font-family: var(--font-mono); font-size: 0.75rem; width: 100%; overflow-wrap: anywhere; }
+.ro-time .ro-expand { font-family: var(--font-mono); font-size: 0.8125rem; width: 100%; overflow-wrap: anywhere; }
 .ro-msg { color: var(--text-body); }
 .ro-xrow td { background: var(--surface-2); }
 .ro-detail { padding: 4px 0; min-width: 0; }
 
-.ro-error { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--danger-text); border-left-width: 6px; border-radius: 8px; color: var(--text); background: var(--surface-2); overflow-wrap: anywhere; }
+.ro-error { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--danger-text); border-radius: 8px; color: var(--text); background: var(--surface-2); overflow-wrap: anywhere; }
 
 .ro-streams { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .ro-streams summary { cursor: pointer; font-weight: 700; color: var(--text); }
@@ -70,7 +70,22 @@
   .ro-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ro-row { margin: 10px 0 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
   .ro-row td { border-bottom: 0; padding: 4px 10px; }
-  .ro-row td::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+  .ro-row td::before { content: attr(data-label); display: block; font-size: 0.8125rem; font-weight: 700; color: var(--muted); }
   .ro-xrow td { border: 1px solid var(--border); border-top: 0; border-radius: 0 0 8px 8px; padding: 8px 10px; }
   .ro-lane-name { min-width: 0; }
 }
+
+/* The chain (User -> Agent -> Scopes -> Policies). A link word is always shown; colour only adds to it. */
+.ro-chain { margin: 0 0 16px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.ro-chain h3 { margin: 0 0 6px; font-size: 1.0625rem; line-height: 1.3; color: var(--text); }
+.ro-chain-run { margin: 10px 0 0; min-width: 0; }
+.ro-chain-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.ro-chain-step { flex: 1 1 180px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-body); line-height: 1.5; }
+.ro-chain-label { display: block; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); }
+.ro-chain-value { font-family: var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.ro-chain-missing { color: var(--muted); }
+.ro-chain-link { flex: 0 1 auto; align-self: center; padding: 2px 6px; font-size: 0.8125rem; color: var(--muted); }
+.ro-chain-link[data-linked="true"] { color: var(--status-ok); font-weight: 700; }
+.ro-chain-policies { list-style: none; margin: 4px 0 0; padding: 0; }
+.ro-chain-policy { padding: 4px 0; border-top: 1px dashed var(--border); }
+.ro-chain-policy:first-child { border-top: 0; }
