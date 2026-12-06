@@ -8,6 +8,7 @@ import { maskStory } from '../src/mask.js';
 import { DIAGRAM_NAMES, buildDiagram, loadDiagram, rawDiagram } from '../src/diagramData.js';
 import { validateDiagram } from '../src/diagramStudioValidate.js';
 import { maskResponseText } from '../src/mask.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 test('the banner says it is simulated and a Ping claim UNVERIFIED on our tenant, and names its mode', () => {
   for (const [mode, re] of [['mock', /MOCK mode/], ['live', /LIVE mode/]]) { assert.match(BANNER[mode], /SIMULATED/); assert.match(BANNER[mode], re); assert.match(BANNER[mode], /UNVERIFIED on our tenant/); }
@@ -82,6 +83,6 @@ test('the story lists the pieces the page needs: methods, auth modes, defects, s
   const s = buildStory(DEFAULT_CAST, 'airlines');
   assert.deepEqual(s.authModes, ['none', 'static-token', 'user-token', 'oauth', 'token-pass']); assert.ok(s.defects.includes('replay') && s.defects.includes('alg-none'));
   assert.equal(JSON.parse(s.sampleSpec).openapi, '3.0.3'); assert.equal(s.pkce.challenge, 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
-  assert.ok(s.cimdUrls.every((u) => /^https:\/\/[a-z]+\.airguard\.example\/client\.json$/.test(u)));
+  assert.ok(s.cimdUrls.every((u) => new RegExp(`^https://[a-z]+\\.${AIRLINE.host}\\.example/client\\.json$`).test(u)));
   assert.equal(s.catalogEntries.filter((e) => !e.verified).length, 1);
 });

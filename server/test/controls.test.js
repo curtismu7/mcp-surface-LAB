@@ -9,6 +9,7 @@ import { cleanFree, findCredentials, maskText } from '../src/credentials.js';
 import { maskDeep, maskResponseText } from '../src/mask.js';
 import { SKEL, variants } from './skeleton.js';
 import { credentialShaped } from '../src/util.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 // Every C0 control except TAB/LF/CR, DEL and the C1 range are DELETED; the six the review named are tested in every position, the rest in a sweep.
 const CONTROLS = ['\u0000', '\u0001', '\u001f', '\u007f', '\u0085', '\u009f'];
@@ -154,7 +155,7 @@ test('S2: user:password@host without a scheme is masked, with or without leading
     assert.ok(!maskResponseText(t).includes('hunter2xyz') && !maskResponseText(t).includes('w0rd'), `the response mask: ${t}`);
   }
   assert.equal(cleanFree('admin:hunter2xyz@db.example'), '[masked:userinfo]db.example', 'only the login is replaced, the host stays');
-  for (const t of ['emma.hartley@airguard.example', 'mailto:emma.hartley@airguard.example', 'contact emma.hartley@airguard.example or grace.okafor@airguard.example', 'Re: status', 'ratio 3:4 at 5pm', 'time 12:30 @ the office', 'ledger:read']) assert.equal(cleanFree(t), t, t);
+  for (const t of [`emma.hartley@${AIRLINE.emailDomain}`, `mailto:emma.hartley@${AIRLINE.emailDomain}`, `contact emma.hartley@${AIRLINE.emailDomain} or grace.okafor@${AIRLINE.emailDomain}`, 'Re: status', 'ratio 3:4 at 5pm', 'time 12:30 @ the office', 'ledger:read']) assert.equal(cleanFree(t), t, t);
 });
 
 // ---- S3: JSON-quoted assignment ----------------------------------------------------------------------------------------------------------------------

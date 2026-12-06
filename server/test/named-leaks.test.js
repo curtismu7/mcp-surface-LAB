@@ -8,6 +8,7 @@ import { cleanFree } from '../src/credentials.js';
 import { maskText } from '../src/mask.js';
 import { SKEL, variants } from './skeleton.js';
 import { OP_NAMES } from '../src/actions.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 const H = ['hun', 'ter2', 'xyz'].join('');
 const enc4 = (s) => { let x = s; for (let i = 0; i < 4; i++) x = encodeURIComponent(x); return x; };
@@ -48,7 +49,7 @@ test('leak 1: "login: bob / <secret>" and "password - <secret>" typed into param
 });
 
 test('leak 2: access_token=<secret> and DB_PASSWORD=<secret> in the OpenAPI specification text are masked in the tools, the hops and the state', async () => {
-  const doc = (text) => JSON.stringify({ openapi: '3.0.3', info: { title: text, version: '1', description: text }, servers: [{ url: 'https://api.airguard.example/v1', description: text }], paths: { '/a': { get: { operationId: 'a', summary: text, description: text, parameters: [{ name: 'q', in: 'query', description: text, schema: { type: 'string', description: text, enum: [text] } }] } } } });
+  const doc = (text) => JSON.stringify({ openapi: '3.0.3', info: { title: text, version: '1', description: text }, servers: [{ url: `https://api.${AIRLINE.host}.example/v1`, description: text }], paths: { '/a': { get: { operationId: 'a', summary: text, description: text, parameters: [{ name: 'q', in: 'query', description: text, schema: { type: 'string', description: text, enum: [text] } }] } } } });
   await withServer(async (url) => {
     for (const text of [`access_token=${H}`, `DB_PASSWORD=${H}`, `see access_token=${H} and DB_PASSWORD=${H} here`]) {
       for (const spec of [doc(text), `# ${text}\n${doc('x')}`, text]) {

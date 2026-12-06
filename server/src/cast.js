@@ -1,8 +1,9 @@
 // {{token}} templating for the story and the seeded world. customer.config.json (optional, git-ignored) overrides brand, host and the first user.
-// Tokens are filled from one of four vertical packs (airlines is the default). A test fails on any token a pack does not define.
+// Tokens are filled from one of four vertical packs (airlines is the default; its brand, host and flight number come from the shared brand file brand/airlineBrand.js). A test fails on any token a pack does not define.
 // Every person, agent, application and host in a pack is synthetic: only .example hosts, no real company, tenant or account.
 import fs from 'node:fs';
 import { scanHosts } from './safety.js';
+import { AIRLINE, flightNumber } from './brand/airlineBrand.js';
 
 const TOKEN = /\{\{(\w+)\}\}/g;
 const MAX_CAST = 40;
@@ -10,9 +11,9 @@ const ID = /^[a-z0-9.-]{1,40}$/;
 
 export const VERTICALS = {
   airlines: {
-    castBrand: 'AirGuard Airlines', castHost: 'airguard', castAdmin: 'priya.nair', castAdmin2: 'grace.okafor', castUser: 'emma.hartley', castUser2: 'noah.reyes',
+    castBrand: AIRLINE.name, castHost: AIRLINE.host, castAdmin: 'priya.nair', castAdmin2: 'grace.okafor', castUser: 'emma.hartley', castUser2: 'noah.reyes',
     castOutsider: 'ravi.menon', castTeam: 'network-platform', castAgent: 'passenger-chat-agent', castApi: 'itineraries', castTenant2: 'groundco',
-    castApp1: 'booking', castApp2: 'loyalty', castApp3: 'flight-ops', castApp4: 'flight-archive', castApp5: 'legacy-pss', castMissing: 'crew-old', castRecord1: 'Rebooking request AG204', castRecord2: 'Codeshare partner onboarding', castRecord3: 'Winter schedule review', castRecord4: 'Network board pack',
+    castApp1: 'booking', castApp2: 'loyalty', castApp3: 'flight-ops', castApp4: 'flight-archive', castApp5: 'legacy-pss', castMissing: 'crew-old', castRecord1: `Rebooking request ${flightNumber(204)}`, castRecord2: 'Codeshare partner onboarding', castRecord3: 'Winter schedule review', castRecord4: 'Network board pack',
   },
   finance: {
     castBrand: 'Fabrikam Bank', castHost: 'fabrikam', castAdmin: 'priya.nair', castAdmin2: 'lee.park', castUser: 'maya.chen', castUser2: 'omar.reyes',
