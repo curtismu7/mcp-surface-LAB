@@ -6,6 +6,7 @@ import { createApp, startHttpServer } from "../../server/src/app.js";
 import { createHealth } from "../../server/src/health.js";
 import { createWorkspaces } from "../../server/src/workspaces.js";
 import { VERTICALS } from "../../server/src/cast.js";
+import { AIRLINE, findRetiredNames } from "../../server/src/brand/airlineBrand.js";
 import App, { MODE_LINES, TABS } from "./App";
 import { labelOffsets } from "./components/PatternDiagram";
 import { visible } from "./safeText";
@@ -38,14 +39,16 @@ const setValue = (id, value) => fireEvent.change(screen.getByTestId(id), { targe
 const pick = (id, value) => userEvent.selectOptions(screen.getByTestId(id), value);
 
 describe("shell", () => {
-  it("the default page is AirGuard Airlines: the airlines vertical is selected and no other brand shows", async () => {
+  it(`the default page is ${AIRLINE.name}: the airlines vertical is selected and no other brand shows`, async () => {
     await mount();
     expect(screen.getByTestId("vertical-select")).toHaveValue("airlines");
-    expect(document.body).toHaveTextContent("AirGuard Airlines is a fictional company");
+    expect(document.body).toHaveTextContent(`${AIRLINE.name} is a fictional company`);
+    expect(findRetiredNames(document.body.textContent)).toEqual([]);
     expect(document.body).toHaveTextContent(`${C.castApp1}__`);
     for (const t of ["aggregate", "discovery", "openapi", "credentials", "catalog", "authorization", "creation", "diagram", "talk"]) {
       await tab(TABS.find((x) => x.id === t).label);
       expect(document.body.textContent).not.toMatch(/Meridian|Skyline Air|Northwind|Contoso|Fabrikam|Tessera|Harbor|Vellum|ledger|payments|invoice/i);
+      expect(findRetiredNames(document.body.textContent)).toEqual([]);
     }
   });
 
