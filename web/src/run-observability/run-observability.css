@@ -69,15 +69,16 @@
 .ro-row { cursor: pointer; }
 .ro-row:hover td, .ro-row[data-open="true"] td { background: var(--surface-2); }
 .ro[data-narrow="true"] .ro-table th:nth-child(n) { width: auto; }
-.ro[data-narrow="true"] .ro-table th:nth-child(1) { width: 7em; }
+.ro[data-narrow="true"] .ro-table th:nth-child(1) { width: 7.5em; }
 .ro[data-narrow="true"] .ro-table td, .ro[data-narrow="true"] .ro-table th { padding: 6px 4px; overflow-wrap: normal; }
-.ro[data-narrow="true"] .ro-time .ro-expand { padding: 2px 4px; border-color: transparent; background: transparent; overflow-wrap: anywhere; font-size: 0.75rem; }
+.ro[data-narrow="true"] .ro-time .ro-expand { padding: 2px 4px; border-color: transparent; background: transparent; overflow-wrap: anywhere; font-size: 0.8125rem; }
 .ro[data-narrow="true"] .ro-result .ro-chip, .ro[data-narrow="true"] .ro-result .ro-tag { display: block; width: max-content; max-width: 100%; margin: 0 0 4px; white-space: normal; }
 .ro[data-narrow="true"] .ro-xrow td { padding: 8px 10px; overflow-wrap: anywhere; }
 .ro-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0 0 8px; }
 .ro-facts dt { font-size: 0.8125rem; font-weight: 700; color: var(--muted); }
 .ro-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text-body); }
 .ro-mono { font-family: var(--font-mono); font-size: 0.8125rem; }
+.ro-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ro[data-narrow="true"] .ro-lane-name { min-width: 0; }
 
 /* The chain (User -> Agent -> Scopes -> Policies). A link word is always shown; colour only adds to it. */
