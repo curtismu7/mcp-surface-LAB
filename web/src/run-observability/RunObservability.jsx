@@ -354,8 +354,13 @@ function Panel({ record, source: given, streams, title = "What each layer logged
                       {/* The whole line opens its details; the Time button is the keyboard path (its click bubbles here, so one handler). Selecting text to copy it does not toggle. */}
                       <tr className="ro-row" data-testid={`ro-row-${r.id}-line`} data-layer={r.layer} data-outcome={r.outcome} data-origin={r.origin} data-open={isOpen ? "true" : "false"} onClick={() => { if (!window.getSelection?.()?.toString()) toggle(r.id); }}>
                         <td className="ro-time">
-                          <button type="button" className="ro-expand" aria-expanded={isOpen} aria-controls={isOpen ? `ro-x-${r.id}` : undefined} aria-label={narrow ? `${timeOf(r)}, ${LABEL[r.layer] || r.layer}: details` : undefined}>
-                            <span aria-hidden="true">{isOpen ? "▾" : "▸"}</span> {narrow ? clockOf(r) : timeOf(r)}
+                          <button type="button" className="ro-expand" aria-expanded={isOpen} aria-controls={isOpen ? `ro-x-${r.id}` : undefined}>
+                            {/* No aria-label: the name starts with the visible text (WCAG 2.5.3 label in name); the hidden part adds the layer. */}
+                            <span aria-hidden="true">{isOpen ? "▾" : "▸"}</span>{" "}
+                            {narrow
+                              ? (r.at ? clockOf(r) : <><span aria-hidden="true">—</span><span className="ro-sr">no timestamp</span></>)
+                              : timeOf(r)}
+                            {narrow && <span className="ro-sr">, {LABEL[r.layer] || r.layer}: details</span>}
                           </button>
                         </td>
                         <td>{LABEL[r.layer] || r.layer}</td>

@@ -211,7 +211,9 @@ describe("RunObservability", () => {
       expect(line).not.toHaveTextContent("10:00:01.120");
       expect(line).not.toHaveTextContent("2026-11-22T10:00:01.120456789Z");
       expect(line).not.toHaveTextContent("PingFederate OAuth inprogress");
-      expect(within(line).getByRole("button")).toHaveAccessibleName(/2026-11-22T10:00:01\.120456789Z, Person: details/);
+      const btn = within(line).getByRole("button");
+      expect(btn).not.toHaveAttribute("aria-label");   // the name is the visible text first (label in name), then the layer
+      expect(btn).toHaveAccessibleName(/^10:00:01 ?, Person: details$/);
       fireEvent.click(line.querySelectorAll("td")[1]);   // a click anywhere on the line, not only the button
       const facts = screen.getByTestId("ro-facts-r1");
       expect(facts).toHaveTextContent("pingfederate");
@@ -222,7 +224,8 @@ describe("RunObservability", () => {
       expect(document.getElementById("ro-x-r1").querySelector("td")).toHaveAttribute("colspan", "3");
       fireEvent.click(line.querySelectorAll("td")[2]);
       expect(screen.queryByTestId("ro-detail-r1")).toBeNull();
-      expect(screen.getByTestId("ro-row-n-agent-line").querySelector(".ro-expand")).toHaveTextContent(/^▸ —$/);
+      expect(screen.getByTestId("ro-row-n-agent-line").querySelector(".ro-expand")).toHaveTextContent(/^▸ —no timestamp, Agent: details$/);
+      expect(screen.getByTestId("ro-row-n-agent-line").querySelector(".ro-expand")).toHaveAccessibleName(/^no timestamp ?, Agent: details$/);
     } finally { window.matchMedia = original; }
   });
 
