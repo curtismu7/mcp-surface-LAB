@@ -1,7 +1,7 @@
 # sha256 of the files a lab copies unchanged, with the path relative to the lab root. Verify with checkPin.mjs (vendored as scripts/run-observability-checkPin.mjs). Core server/src/runObservability.js is required; server/src/runObservabilityReaders.js only for labs that read logs. Re-pin: shasum -a 256 each file and write its lab-relative path.
-06ce3351c19af4eb89ce5d7c9ee602d4e70e5c3c7c684979a9d1e6db5665774e  web/src/run-observability/RunObservability.jsx
-2ddfeb2768688333b3c7377d0f4af5cebf031b1d018a2107aa287acf2aafffe6  web/src/run-observability/run-observability.css
-e1cccedf2539727fadec70a22543df4137af1d68819bd689c285dc999d47272d  web/src/run-observability/run-observability.test.jsx
-005ba39233a805420197c82176c5c63ba82fa89bcc69347d6e98a8011c22d37e  web/src/run-observability/fixtures.js
-d39bf8c2b9eacc1eef6882577b9b36b3ac441c5654c7b1d430eb478e61baf28e  server/src/runObservability.js
+677ec4a615a07667120422548af2ad99b45aae5cd307b1bfb45ee809b25dced9  web/src/run-observability/RunObservability.jsx
+0a92108d8d3574c0c8b42a9367847e2935ba2e128f69d672fd4815d197de4fe6  web/src/run-observability/run-observability.css
+2b4c7a8456cc09794f9f25dd82109950697569371f099de1952de57b9688cdf6  web/src/run-observability/run-observability.test.jsx
+d1daa57dd9f8c5e5860eae54452116a8226e7e988e4d124bdf00339684589609  web/src/run-observability/fixtures.js
+292218a13ca965ee2f597d300411d4177d7a4be7c29afd7f167962d69156b491  server/src/runObservability.js
 bd3d296714b6bcd8d7dda83a1d26b3961f29aa386befd3183474ef17ee8aded0  server/src/runObservabilityReaders.js
