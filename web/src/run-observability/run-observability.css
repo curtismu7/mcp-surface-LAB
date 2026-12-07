@@ -48,7 +48,7 @@
 .ro-mark[data-outcome="info"] { color: var(--status-info); border-color: var(--status-info); }
 .ro-reason { flex: 1 1 100%; min-width: 0; color: var(--text-body); font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; }
 
-/* Time-ordered table; below 760px each row becomes a card */
+/* Time-ordered table; when the PANEL is 900px wide or less (six columns squeeze below that) (data-narrow, set by the component from its own width) it becomes the compact table below */
 .ro-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .ro-table th { text-align: left; padding: 6px 8px; border-bottom: 2px solid var(--border); color: var(--text); font-size: 0.8125rem; }
 .ro-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; min-width: 0; }
@@ -65,15 +65,20 @@
 .ro-streams summary { cursor: pointer; font-weight: 700; color: var(--text); }
 .ro-streams ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.5; color: var(--text-body); overflow-wrap: anywhere; }
 
-@media (max-width: 760px) {
-  .ro-table, .ro-table tbody, .ro-table tr, .ro-table td { display: block; width: 100%; }
-  .ro-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .ro-row { margin: 10px 0 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-  .ro-row td { border-bottom: 0; padding: 4px 10px; }
-  .ro-row td::before { content: attr(data-label); display: block; font-size: 0.8125rem; font-weight: 700; color: var(--muted); }
-  .ro-xrow td { border: 1px solid var(--border); border-top: 0; border-radius: 0 0 8px 8px; padding: 8px 10px; }
-  .ro-lane-name { min-width: 0; }
-}
+/* Narrow panel: a compact three-column table (Time, Layer, Result); a click on a line opens Product, Message and the JSON below it. */
+.ro-row { cursor: pointer; }
+.ro-row:hover td, .ro-row[data-open="true"] td { background: var(--surface-2); }
+.ro[data-narrow="true"] .ro-table th:nth-child(n) { width: auto; }
+.ro[data-narrow="true"] .ro-table th:nth-child(1) { width: 7em; }
+.ro[data-narrow="true"] .ro-table td, .ro[data-narrow="true"] .ro-table th { padding: 6px 4px; overflow-wrap: normal; }
+.ro[data-narrow="true"] .ro-time .ro-expand { padding: 2px 4px; border-color: transparent; background: transparent; overflow-wrap: anywhere; font-size: 0.75rem; }
+.ro[data-narrow="true"] .ro-result .ro-chip, .ro[data-narrow="true"] .ro-result .ro-tag { display: block; width: max-content; max-width: 100%; margin: 0 0 4px; white-space: normal; }
+.ro[data-narrow="true"] .ro-xrow td { padding: 8px 10px; overflow-wrap: anywhere; }
+.ro-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0 0 8px; }
+.ro-facts dt { font-size: 0.8125rem; font-weight: 700; color: var(--muted); }
+.ro-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text-body); }
+.ro-mono { font-family: var(--font-mono); font-size: 0.8125rem; }
+.ro[data-narrow="true"] .ro-lane-name { min-width: 0; }
 
 /* The chain (User -> Agent -> Scopes -> Policies). A link word is always shown; colour only adds to it. */
 .ro-chain { margin: 0 0 16px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; }

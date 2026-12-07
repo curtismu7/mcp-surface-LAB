@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Json from "../components/JsonPane";
 import "./run-observability.css";
 
@@ -27,6 +27,8 @@ import "./run-observability.css";
   "response" = a decision the lab already holds as an API response (a PingOne Authorize permit or deny and its policy): real, but it was NOT
   read from a log, so it is never tagged or counted as logged.
   "not-logged" = no line was found: the panel says so and never claims one. An "info" row is never counted as passed.
+  chain (optional): { chains: [{ agent, user, scopes, noScopeClaim, policies, links }] } built by the core from rows whose detail carries user,
+  agent, scopes and policy. Null or absent = this lab does not record the chain for the run; the panel says so.
   Any JSON is drawn by the shared JsonPane (Rule 24): the lab vendors it at web/src/components/JsonPane.jsx.
 */
 
@@ -59,6 +61,8 @@ const txt = (v) => {
   return String(v);
 };
 const timeOf = (r) => (r.at ? r.atExact || r.at : "no timestamp");
+// The narrow table shows the clock only (to the second; rows are already in time order), or a dash for a row with no time; the full timestamp is in the row's details.
+const clockOf = (r) => { if (!r.at) return "—"; const m = /T(\d{2}:\d{2}:\d{2})/.exec(timeOf(r)); return m ? m[1] : timeOf(r); };
 const byTime = (a, b) => (a.at && b.at ? Date.parse(a.at) - Date.parse(b.at) : a.at ? -1 : b.at ? 1 : 0);
 // A new run starts a clean panel: open rows and the layer filter belong to the run they were set on, so the panel is keyed by the run id
 // (a record without one falls back to the record object itself).
@@ -78,20 +82,29 @@ const normRows = (list) => {
     return { ...r, id, layer: txt(r.layer), product: txt(r.product), message: txt(r.message), outcome: txt(r.outcome), origin: txt(r.origin), at: r.at ? txt(r.at) : null, atExact: r.atExact ? txt(r.atExact) : undefined };
   });
 };
-// The table keeps its native semantics. Only where the CSS turns table parts into blocks (narrow screens) do the ARIA roles go on, because some
-// browsers drop the table semantics of a display:block table.
-const NARROW = "(max-width: 760px)";
-function useNarrow() {
+// Narrow means the PANEL is at most 900px wide, not only the screen: a lab can put the panel in a side column of a wide page. A narrow panel
+// shows a compact table (Time, Layer, Result = outcome and origin); Product and Message move into the row's details. It stays a real table, so it keeps
+// its native semantics and needs no ARIA roles.
+const NARROW_PX = 900;
+const NARROW = `(max-width: ${NARROW_PX}px)`;
+function useNarrow(ref) {
   const get = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(NARROW).matches : false);
   const [narrow, setNarrow] = useState(get);
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
-    const mq = window.matchMedia(NARROW);
-    const on = () => setNarrow(mq.matches);
+  // A layout effect, and one measure before paint, so a panel in a side column never paints the squeezed table first (the panel remounts per run).
+  useLayoutEffect(() => {
+    const mq = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null;
+    const el = ref.current;
+    const first = el?.getBoundingClientRect?.().width;
+    let width = first > 0 ? first : Infinity;   // 0 = hidden or not laid out (jsdom): the observer reports the real width later
+    const on = () => setNarrow(Boolean(mq?.matches) || width <= NARROW_PX);
+    const ro = el && typeof ResizeObserver === "function"
+      ? new ResizeObserver((entries) => { const w = entries?.[entries.length - 1]?.contentRect?.width; if (typeof w === "number") width = w; on(); })
+      : null;
+    ro?.observe(el);
     on();
-    mq.addEventListener?.("change", on);
-    return () => mq.removeEventListener?.("change", on);
-  }, []);
+    mq?.addEventListener?.("change", on);
+    return () => { ro?.disconnect(); mq?.removeEventListener?.("change", on); };
+  }, [ref]);
   return narrow;
 }
 
@@ -106,7 +119,7 @@ function Lane({ layer, rows, coverage, reason, partial, active, onPick }) {
         {partial && coverage === "not-logged" ? "Not found (partial search)" : COVERAGE_LABEL[coverage] || "Not reported"}
       </span>
       <span className="ro-what">{layer.what}</span>
-      <span className="ro-marks" aria-label={`${own.length} events`}>
+      <span className="ro-marks">
         {own.map((r) => (
           <span key={r.id} className="ro-mark" data-outcome={r.outcome} title={`${timeOf(r)}: ${r.outcome}: ${r.message}`} role="img" aria-label={`${r.outcome} at ${timeOf(r)}`}>{GLYPH[r.outcome]}</span>
         ))}
@@ -136,6 +149,85 @@ const LEGEND = [
   ["simulated", "computed by the lab's mock"],
   ["not-logged", "no line was found; nothing is claimed"],
 ];
+
+// The chain for the run (SPEC-chain-view-2026-11-24): User, Agent, Scopes, Policies. A link is drawn only where the rows share an agent identifier
+// (the record says so); a missing link reads "not correlated in this run". A missing step reads "not logged" with the lane's reason.
+const POLICY_NAME = { privilege: "Privilege", p1az: "P1AZ" };
+function NotLogged({ reason }) {
+  return <span className="ro-chain-missing">not logged{reason ? `: ${txt(reason)}` : ""}</span>;
+}
+function Link({ i, name, linked, text }) {
+  return (
+    <li className="ro-chain-link" data-testid={`ro-chain-link-${i}-${name}`} data-linked={linked ? "true" : "false"}>
+      {linked ? text.linked : "not correlated in this run"}
+    </li>
+  );
+}
+function ChainRun({ c, i, reasons }) {
+  const policies = Array.isArray(c.policies) ? c.policies : [];
+  const links = c.links || {};
+  return (
+    <article className="ro-chain-run" data-testid={`ro-chain-run-${i}`} aria-label={c.agent ? `Chain for agent ${txt(c.agent.value)}` : "Chain for rows with no agent id"}>
+      <ol className="ro-chain-steps">
+        <li className="ro-chain-step" data-testid={`ro-chain-step-${i}-user`}>
+          <span className="ro-chain-label">User</span>
+          {c.user
+            ? <><span className="ro-chain-value">{txt(c.user.value)}</span>{c.user.more > 0 && <span className="ro-tag">+{c.user.more} more</span>} <span className="ro-chip" data-origin={c.user.origin}>{ORIGIN_LABEL[c.user.origin] || txt(c.user.origin)}</span></>
+            : <NotLogged reason={reasons?.person} />}
+        </li>
+        <Link i={i} name="userAgent" linked={links.userAgent} text={{ linked: "linked on the same agent id" }} />
+        <li className="ro-chain-step" data-testid={`ro-chain-step-${i}-agent`}>
+          <span className="ro-chain-label">Agent</span>
+          {c.agent
+            ? <><span className="ro-chain-value">{txt(c.agent.value)}</span>{!c.agent.linkable && <span className="ro-tag">masked id: no link</span>} <span className="ro-chip" data-origin={c.agent.origin}>{ORIGIN_LABEL[c.agent.origin] || txt(c.agent.origin)}</span></>
+            : <NotLogged reason={reasons?.agent} />}
+        </li>
+        <Link i={i} name="agentScopes" linked={links.agentScopes} text={{ linked: "linked on the same agent id" }} />
+        <li className="ro-chain-step" data-testid={`ro-chain-step-${i}-scopes`}>
+          <span className="ro-chain-label">Scopes</span>
+          {c.scopes
+            ? <><span className="ro-chain-value">{c.scopes.values.map((v) => txt(v)).join(", ")}</span> <span className="ro-chip" data-origin={c.scopes.origin}>{ORIGIN_LABEL[c.scopes.origin] || txt(c.scopes.origin)}</span></>
+            : c.noScopeClaim ? <span className="ro-chain-missing">no scope claim in this run</span> : <NotLogged reason={reasons?.agent} />}
+        </li>
+        <Link i={i} name="scopesPolicy" linked={links.scopesPolicy} text={{ linked: "linked on the same agent id" }} />
+        <li className="ro-chain-step" data-testid={`ro-chain-step-${i}-policies`}>
+          <span className="ro-chain-label">Policies</span>
+          {policies.length === 0
+            ? <NotLogged reason={reasons?.privilege || reasons?.authorize} />
+            : (
+              <ul className="ro-chain-policies">
+                {policies.map((p, k) => (
+                  <li key={k} className="ro-chain-policy" data-testid={`ro-chain-policy-${i}-${k}`} data-outcome={p.outcome} data-origin={p.origin}>
+                    <span className="ro-chain-label">{POLICY_NAME[p.product] || txt(p.product) || "Policy"}</span>{" "}
+                    <span className="ro-chain-value">{txt(p.decision)}</span>{" "}
+                    <span className="ro-chip" data-outcome={p.outcome}>{OUTCOME_LABEL[p.outcome] || txt(p.outcome)}</span>{" "}
+                    {p.id ? <span className="ro-chain-value">id {txt(p.id)}</span> : <span className="ro-chain-missing">policy id not logged</span>}{" "}
+                    <span className="ro-chip" data-origin={p.origin}>{ORIGIN_LABEL[p.origin] || txt(p.origin)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </li>
+      </ol>
+    </article>
+  );
+}
+function Chain({ chain, reasons }) {
+  const list = Array.isArray(chain?.chains) ? chain.chains : [];
+  return (
+    <section className="ro-chain" data-testid="ro-chain" aria-label="The chain for this run">
+      <h3>The chain for this run</h3>
+      {list.length === 0
+        ? <p className="ro-muted" data-testid="ro-chain-none">This lab does not record the chain for this run.</p>
+        : (
+          <>
+            <p className="ro-muted">A step is linked to the next only when both rows carry the same agent identifier. A name never links two steps.</p>
+            {list.map((c, i) => <ChainRun key={i} c={c} i={i} reasons={reasons} />)}
+          </>
+        )}
+    </section>
+  );
+}
 
 function Legend() {
   return (
@@ -172,8 +264,8 @@ function Panel({ record, source: given, streams, title = "What each layer logged
   const [open, setOpen] = useState(() => new Set());
   const keys = Array.isArray(hot) ? hot : HOT;
   const source = given === "mock" || given === "real" ? given : null;
-  const narrow = useNarrow();
-  const role = (r) => (narrow ? r : undefined);
+  const panel = useRef(null);
+  const narrow = useNarrow(panel);
   const rows = useMemo(() => (Array.isArray(record?.rows) ? normRows(record.rows).sort(byTime) : []), [record]);
   const shown = layer ? rows.filter((r) => r.layer === layer) : rows;
   const toggle = (id) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -225,6 +317,7 @@ function Panel({ record, source: given, streams, title = "What each layer logged
             : `${n("allowed")} allowed, ${n("refused")} refused, ${n("blocked")} blocked, ${info} for information (information is not a pass${unverified ? `; ${unverified} UNVERIFIED-shape ${unverified === 1 ? "row is" : "rows are"} counted here whatever outcome ${unverified === 1 ? "it carries" : "they carry"}` : ""}).`}
           {" "}Window {txt(record.window?.from)} to {txt(record.window?.to)}.
         </p>
+        <Chain chain={record.chain} reasons={record.reasons} />
         <Legend />
         <ol className="ro-lanes" data-testid="ro-lanes" aria-label="Layers">
           {LAYERS.map((l) => (
@@ -242,34 +335,62 @@ function Panel({ record, source: given, streams, title = "What each layer logged
         {shown.length === 0
           ? <p className="ro-muted" data-testid="ro-no-rows">No rows to show. The layers above say why: a layer that is not logged or unreachable has no lines.</p>
           : (
-            <table className="ro-table" data-testid="ro-table" role={role("table")}>
-              <thead role={role("rowgroup")}>
-                <tr role={role("row")}>{["Time", "Layer", "Product", "Outcome", "Message", "Origin"].map((h) => <th key={h} scope="col" role={role("columnheader")}>{h}</th>)}</tr>
+            <table className="ro-table" data-testid="ro-table" data-compact={narrow ? "true" : "false"}>
+              <thead>
+                <tr>{(narrow ? ["Time", "Layer", "Result"] : ["Time", "Layer", "Product", "Outcome", "Message", "Origin"]).map((h) => <th key={h} scope="col">{h}</th>)}</tr>
               </thead>
-              <tbody role={role("rowgroup")}>
+              <tbody>
                 {shown.map((r) => {
                   const isOpen = open.has(r.id);
+                  const tags = (
+                    <>
+                      {r.basis === "unverified-shape" && <span className="ro-tag">UNVERIFIED shape</span>}
+                      {r.matchedBy === "window" && <span className="ro-tag">time window</span>}
+                      {r.multiline && <span className="ro-tag">multi-line entry</span>}
+                    </>
+                  );
                   return (
                     <React.Fragment key={r.id}>
-                      <tr role={role("row")} className="ro-row" data-testid={`ro-row-${r.id}-line`} data-layer={r.layer} data-outcome={r.outcome} data-origin={r.origin}>
-                        <td role={role("cell")} data-label="Time" className="ro-time">
-                          <button type="button" className="ro-expand" aria-expanded={isOpen} aria-controls={isOpen ? `ro-x-${r.id}` : undefined} onClick={() => toggle(r.id)}>
-                            <span aria-hidden="true">{isOpen ? "▾" : "▸"}</span> {timeOf(r)}
+                      {/* The whole line opens its details; the Time button is the keyboard path (its click bubbles here, so one handler). Selecting text to copy it does not toggle. */}
+                      <tr className="ro-row" data-testid={`ro-row-${r.id}-line`} data-layer={r.layer} data-outcome={r.outcome} data-origin={r.origin} data-open={isOpen ? "true" : "false"} onClick={() => { if (!window.getSelection?.()?.toString()) toggle(r.id); }}>
+                        <td className="ro-time">
+                          <button type="button" className="ro-expand" aria-expanded={isOpen} aria-controls={isOpen ? `ro-x-${r.id}` : undefined} aria-label={narrow ? `${timeOf(r)}, ${LABEL[r.layer] || r.layer}: details` : undefined}>
+                            <span aria-hidden="true">{isOpen ? "▾" : "▸"}</span> {narrow ? clockOf(r) : timeOf(r)}
                           </button>
                         </td>
-                        <td role={role("cell")} data-label="Layer">{LABEL[r.layer] || r.layer}</td>
-                        <td role={role("cell")} data-label="Product">{r.product}</td>
-                        <td role={role("cell")} data-label="Outcome"><span className="ro-chip" data-outcome={r.outcome}>{OUTCOME_LABEL[r.outcome] || r.outcome}</span></td>
-                        <td role={role("cell")} data-label="Message" className="ro-msg">{r.message}</td>
-                        <td role={role("cell")} data-label="Origin">
-                          <span className="ro-chip" data-origin={r.origin}>{ORIGIN_LABEL[r.origin] || r.origin}</span>
-                          {r.basis === "unverified-shape" && <span className="ro-tag">UNVERIFIED shape</span>}
-                          {r.matchedBy === "window" && <span className="ro-tag">time window</span>}
-                          {r.multiline && <span className="ro-tag">multi-line entry</span>}
-                        </td>
+                        <td>{LABEL[r.layer] || r.layer}</td>
+                        {!narrow && <td>{r.product}</td>}
+                        {narrow ? (
+                          <td className="ro-result">
+                            <span className="ro-chip" data-outcome={r.outcome}>{OUTCOME_LABEL[r.outcome] || r.outcome}</span>
+                            <span className="ro-chip" data-origin={r.origin}>{ORIGIN_LABEL[r.origin] || r.origin}</span>
+                            {tags}
+                          </td>
+                        ) : (
+                          <>
+                            <td><span className="ro-chip" data-outcome={r.outcome}>{OUTCOME_LABEL[r.outcome] || r.outcome}</span></td>
+                            <td className="ro-msg">{r.message}</td>
+                            <td>
+                              <span className="ro-chip" data-origin={r.origin}>{ORIGIN_LABEL[r.origin] || r.origin}</span>
+                              {tags}
+                            </td>
+                          </>
+                        )}
                       </tr>
                       {isOpen && (
-                        <tr role={role("row")} className="ro-xrow" id={`ro-x-${r.id}`}><td role={role("cell")} colSpan={6}><Detail row={r} hot={keys} /></td></tr>
+                        <tr className="ro-xrow" id={`ro-x-${r.id}`}>
+                          <td colSpan={narrow ? 3 : 6}>
+                            {narrow && (
+                              <dl className="ro-facts" data-testid={`ro-facts-${r.id}`}>
+                                <dt>Product</dt><dd>{r.product}</dd>
+                                <dt>Message</dt><dd className="ro-msg">{r.message}</dd>
+                                <dt>Time</dt><dd className="ro-mono">{timeOf(r)}</dd>
+                                {(r.basis === "unverified-shape" || r.matchedBy === "window" || r.multiline) && <><dt>Tags</dt><dd>{tags}</dd></>}
+                              </dl>
+                            )}
+                            <Detail row={r} hot={keys} />
+                          </td>
+                        </tr>
                       )}
                     </React.Fragment>
                   );
@@ -282,7 +403,7 @@ function Panel({ record, source: given, streams, title = "What each layer logged
   }
 
   return (
-    <section className="ro" data-testid="run-observability" aria-label={title}>
+    <section ref={panel} className="ro" data-testid="run-observability" data-narrow={narrow ? "true" : "false"} aria-label={title}>
       {head}
       {body}
       <Streams streams={streams} />
